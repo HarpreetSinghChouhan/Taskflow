@@ -17,6 +17,9 @@ use App\Http\Controllers\Admin\HourAllotmentController as AdminHourAllotmentCont
 use App\Http\Controllers\Pm\HourRequestController as PmHourRequestController;
 use App\Http\Controllers\Admin\ConfirmationController as AdminConfirmationController;
 use App\Http\Controllers\Admin\TaskController as AdminTaskController;
+use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\MessageController;
+use App\Http\Controllers\NotificationController;
 
 /*
 |--------------------------------------------------------------------------
@@ -46,6 +49,12 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::get('/confirmations', [AdminConfirmationController::class, 'index'])->name('confirmations.index');
     Route::post('/confirmations/{task}', [AdminConfirmationController::class, 'confirm'])->name('confirmations.confirm');
     Route::get('/tasks/{task}', [AdminTaskController::class, 'show'])->name('tasks.show');  
+    Route::get('/projects/{project}/tasks/create', [AdminTaskController::class, 'create'])->name('tasks.create');
+    Route::post('/projects/{project}/tasks', [AdminTaskController::class, 'store'])->name('tasks.store');
+    Route::get('/tasks/{task}/edit', [AdminTaskController::class, 'edit'])->name('tasks.edit');
+    Route::put('/tasks/{task}', [AdminTaskController::class, 'update'])->name('tasks.update');
+    Route::delete('/tasks/{task}', [AdminTaskController::class, 'destroy'])->name('tasks.destroy');
+    Route::post('/tasks/{task}/hours', [AdminTaskController::class, 'addHours'])->name('tasks.hours');
 });
 
 // 📋 Project Manager Portal (Only accessible by Project Manager)
@@ -78,7 +87,9 @@ Route::middleware(['auth', 'role:team_leader'])->group(function () {
     Route::get('/tl/tasks/{task}', [TlTaskController::class, 'show'])->name('tl.tasks.show');
     Route::patch('/tl/tasks/{task}/employee', [TlTaskController::class, 'assignEmployee'])->name('tl.tasks.assign');
     Route::post('/tl/tasks/{task}/review', [TlTaskController::class, 'review'])->name('tl.tasks.review');
+    Route::get('/tl/tasks/{task}/detail', [TlTaskController::class, 'detail'])->name('tl.tasks.detail');
     Route::get('/tl/team', [TlTeamController::class, 'index'])->name('tl.team.index');
+    
 });
 
 // 👤 Developer Portal (Only accessible by Employee)
@@ -93,7 +104,52 @@ Route::middleware(['auth', 'role:employee'])->group(function () {
     Route::get('/employee/projects', [EmployeeTeamController::class, 'projects'])->name('employee.projects');
     Route::post('/employee/tasks/{task}/review', [EmployeeTaskController::class, 'submitReview'])->name('employee.tasks.review');
     Route::post('/employee/tasks/{task}/reason', [EmployeeTaskController::class, 'replyReason'])->name('employee.tasks.reason');
+    Route::get('/employee/tasks/{task}/report', [EmployeeTaskController::class, 'report'])->name('employee.tasks.report');
 });
+// Notifications (every logged-in user)
+Route::middleware('auth')->prefix('notifications')->name('notifications.')->group(function () {
+    Route::get('/', [NotificationController::class, 'index'])->name('index');
+    Route::get('/{notification}/open', [NotificationController::class, 'open'])->name('open');
+    Route::patch('/{notification}/read', [NotificationController::class, 'markRead'])->name('read');
+    Route::patch('/{notification}/unread', [NotificationController::class, 'markUnread'])->name('unread');
+    Route::post('/read-all', [NotificationController::class, 'readAll'])->name('read-all');
+});
+
+// Profile (every logged-in user)
+Route::middleware('auth')->prefix('profile')->name('profile.')->group(function () {
+    Route::get('/', [ProfileController::class, 'edit'])->name('edit');
+    Route::patch('/', [ProfileController::class, 'update'])->name('update');
+    Route::put('/password', [ProfileController::class, 'password'])->name('password');
+});
+// Messages (employee, team leader and project manager)
+Route::middleware([
+    'auth',
+    'role:admin,project_manager,team_leader,employee'
+])->prefix('messages')->name('messages.')->group(function () {
+
+    Route::get('/', [MessageController::class, 'index'])
+        ->name('index');
+
+    Route::patch('/item/{message}', [MessageController::class, 'update'])
+        ->name('update');
+
+    Route::delete('/item/{message}', [MessageController::class, 'destroy'])
+        ->name('destroy');
+
+    Route::patch('/item/{message}/unread', [MessageController::class, 'markUnread'])
+        ->name('unread');
+
+    Route::get('/{user}', [MessageController::class, 'show'])
+        ->name('show');
+
+    Route::post('/{user}', [MessageController::class, 'store'])
+        ->name('store');
+
+    Route::post('/{user}/read', [MessageController::class, 'markRead'])
+        ->name('read');
+
+});
+
 Route::get('/account/verify/{user}', [AuthController::class, 'verify'])
     ->middleware('signed')
     ->name('account.verify');
