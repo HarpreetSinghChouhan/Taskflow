@@ -3,17 +3,21 @@
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
             <h3 class="fw-bold text-navy mb-1" style="font-size: 22px;">{{ $task->title }}</h3>
-            <p class="text-muted fs-13 mb-0">Project details and employee assignment</p>
+            <p class="text-muted fs-13 mb-0">Project details, employee assignment, and working details</p>
         </div>
         <a href="{{ route('tl.tasks.index') }}" class="btn btn-sm btn-outline-secondary">
             <i class="bi bi-arrow-left me-1"></i> Back
         </a>
     </div>
 
+    @if ($errors->any())
+        <div class="alert alert-danger border-0 shadow-sm rounded-3 mb-4 fs-13">{{ $errors->first() }}</div>
+    @endif
+
     <div class="row g-4">
         {{-- Project details --}}
         <div class="col-lg-8">
-            <x-card title="Project Details" icon="bi-folder2-open">
+            <x-card title="Project Details" icon="bi-folder2-open" class="mb-4">
                 <dl class="row mb-0 fs-13">
                     <dt class="col-sm-4 text-muted">Project</dt>
                     <dd class="col-sm-8">{{ $task->project?->name ?? '—' }}</dd>
@@ -37,6 +41,21 @@
                     <dd class="col-sm-8 mb-0">{{ $task->description ?: '—' }}</dd>
                 </dl>
             </x-card>
+
+            <div data-live="task-updates">
+            <x-card title="Employees' Working Details ({{ $task->logs->count() }})" icon="bi-clock-history">
+                <div class="d-flex flex-wrap gap-4 mb-3 fs-13">
+                    <div><span class="text-muted">Approved:</span> <strong>{{ $task->approvedHours() }} h</strong></div>
+                    <div><span class="text-muted">Logged:</span> <strong>{{ $task->loggedHours() }} h</strong></div>
+                    <div><span class="text-muted">Remaining:</span> <strong>{{ $task->remainingHours() }} h</strong></div>
+                </div>
+                @include('tasks._updates', [
+                    'logs' => $task->logs,
+                    'task' => $task,
+                    'canEditLogs' => auth()->user()->can('updateEmployeeLog', $task) && $task->status !== 'done',
+                ])
+            </x-card>
+            </div>
         </div>
 
         {{-- Assign employee (AJAX) --}}
@@ -120,7 +139,7 @@
             });
         });
     </script>
-
+@include('tasks._updates-scripts')
 </x-slot:scripts>
 
 </x-layouts.dashboard>

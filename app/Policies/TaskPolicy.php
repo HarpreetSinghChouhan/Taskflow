@@ -42,6 +42,12 @@ class TaskPolicy
     {
         return $user->isTeamLeader() && $task->assigned_to === $user->id;
     }
+
+    // Team leader updates an employee's working details (task log) on their task
+    public function updateEmployeeLog(User $user, Task $task): bool
+    {
+        return $user->isTeamLeader() && $task->assigned_to === $user->id;
+    }
     // Employee works only on tasks given to them
     // public function work(User $user, Task $task): bool
     // {

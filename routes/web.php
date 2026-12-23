@@ -46,6 +46,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::resource('projects', ProjectController::class);
     Route::get('/hour-requests', [AdminHourAllotmentController::class, 'index'])->name('hours.index');
     Route::patch('/hour-requests/{allotment}', [AdminHourAllotmentController::class, 'decide'])->name('hours.decide');
+    Route::patch('/hour-requests/{allotment}/hours', [AdminHourAllotmentController::class, 'updateHours'])->name('hours.update');
     Route::get('/confirmations', [AdminConfirmationController::class, 'index'])->name('confirmations.index');
     Route::post('/confirmations/{task}', [AdminConfirmationController::class, 'confirm'])->name('confirmations.confirm');
     Route::get('/tasks/{task}', [AdminTaskController::class, 'show'])->name('tasks.show');  
@@ -88,6 +89,7 @@ Route::middleware(['auth', 'role:team_leader'])->group(function () {
     Route::patch('/tl/tasks/{task}/employee', [TlTaskController::class, 'assignEmployee'])->name('tl.tasks.assign');
     Route::post('/tl/tasks/{task}/review', [TlTaskController::class, 'review'])->name('tl.tasks.review');
     Route::get('/tl/tasks/{task}/detail', [TlTaskController::class, 'detail'])->name('tl.tasks.detail');
+    Route::patch('/tl/tasks/{task}/logs/{log}', [TlTaskController::class, 'updateLog'])->name('tl.tasks.logs.update');
     Route::get('/tl/team', [TlTeamController::class, 'index'])->name('tl.team.index');
     
 });

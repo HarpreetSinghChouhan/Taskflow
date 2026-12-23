@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Tl;
 
 use App\Http\Controllers\Controller;
 use App\Models\Task;
+use App\Models\TaskLog;
 use App\Services\TaskNotifier;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -187,13 +188,18 @@ class TaskController extends Controller
         ]);
     }
     /**
-    * Detail page: project info + AJAX employee assign.
+    * Detail page: project info, employee assignment, and working details.
     */
     public function detail(Task $task): View
     {
         Gate::authorize('view', $task);
 
-        $task->load(['project.manager', 'employee']);
+        $task->load([
+            'project.manager',
+            'employee',
+            'employees',
+            'logs' => fn ($q) => $q->with('user')->latest('log_date')->latest('id'),
+        ]);
 
         $employees = Auth::user()->reports()
             ->where('role', 'employee')
@@ -202,5 +208,54 @@ class TaskController extends Controller
             ->get(['id', 'name', 'designation']);
 
         return view('tl.tasks.detail', compact('task', 'employees'));
+    }
+
+    /**
+     * Update an employee's working details (task log) on a task assigned to this TL.
+     */
+    public function updateLog(Request $request, Task $task, TaskLog $log): RedirectResponse|JsonResponse
+    {
+        Gate::authorize('updateEmployeeLog', $task);
+
+        if ($log->task_id !== $task->id) {
+            abort(404);
+        }
+
+        if ($task->status === 'done') {
+            $lockedMsg = 'This task is done, so working details cannot be updated.';
+
+            return $request->expectsJson()
+                ? response()->json(['message' => $lockedMsg], 422)
+                : back()->with('error', $lockedMsg);
+        }
+
+        $data = $request->validate([
+            'log_date' => ['required', 'date', 'before_or_equal:today'],
+            'hours'    => ['required', 'numeric', 'min:0', 'max:24'],
+            'note'     => ['required', 'string', 'max:2000'],
+            'page_url' => ['nullable', 'url:http,https', 'max:500'],
+        ], [
+            'page_url.url' => 'Please enter the full page link, starting with http:// or https://',
+        ]);
+
+        $otherLogged = (float) $task->logs()->where('id', '!=', $log->id)->sum('hours');
+        $approved = $task->approvedHours();
+
+        if (round($otherLogged + (float) $data['hours'], 2) > round($approved, 2)) {
+            $remaining = max(0, round($approved - $otherLogged, 2));
+            $hoursMsg = "Total logged hours cannot exceed {$approved} approved hours (at most {$remaining} h for this entry).";
+
+            if ($request->expectsJson()) {
+                return response()->json(['errors' => ['hours' => [$hoursMsg]]], 422);
+            }
+
+            return back()->withInput()->withErrors(['hours' => $hoursMsg]);
+        }
+
+        $log->update($data);
+
+        return $request->expectsJson()
+            ? response()->json(['message' => 'Employee working details updated.', 'log' => $log->fresh('user')])
+            : back()->with('success', 'Employee working details updated.');
     }
 }
