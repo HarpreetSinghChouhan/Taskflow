@@ -31,7 +31,7 @@
         <div class="col-sm-6 col-lg-3">
             <div class="dash-card p-3 h-100 position-relative">
                 <div class="d-flex align-items-center justify-content-between mb-2">
-                    <span class="fs-12 text-muted fw-medium">Total Staff</span>
+                     <a href="{{route('admin.users.index')}}" class="fs-11 fw-semibold text-decoration-none" ><span class="fs-12 text-muted fw-medium">Total Staff</span></a>
                     <span class="rounded-2 d-flex align-items-center justify-content-center" style="width: 34px; height: 34px; background: #eff6ff; color: #2563eb;">
                         <i class="bi bi-people-fill"></i>
                     </span>
@@ -39,7 +39,7 @@
                 <div class="fs-24 fw-bold text-navy mb-1">{{ $totalUsers ?? 4 }}</div>
                 <div class="d-flex align-items-center justify-content-between">
                     <small class="text-muted fs-11">Registered workspace users</small>
-                    <a href="{{ route('admin.users.index') }}" class="fs-11 fw-semibold text-decoration-none">Manage &rarr;</a>
+                    <!-- <a href="{{ route('admin.users.index') }}" class="fs-11 fw-semibold text-decoration-none">Manage &rarr;</a> -->
                 </div>
             </div>
         </div>
@@ -47,7 +47,10 @@
         <div class="col-sm-6 col-lg-3">
             <div class="dash-card p-3 h-100 position-relative" style="border-top: 3px solid #4f46e5;">
                 <div class="d-flex align-items-center justify-content-between mb-2">
-                    <span class="fs-12 text-muted fw-medium">Project Managers (PM)</span>
+                    <a href="{{ route('admin.users.index', ['role' => 'project_manager']) }}"
+                        class="text-decoration-none fw-semibold fs-11">
+                        <span class="fs-12 text-muted fw-medium">Project Managers (PM)</span>
+                    </a>    
                     <span class="rounded-2 d-flex align-items-center justify-content-center" style="width: 34px; height: 34px; background: #eef2ff; color: #4f46e5;">
                         <i class="bi bi-briefcase-fill"></i>
                     </span>
@@ -55,7 +58,7 @@
                 <div class="fs-24 fw-bold mb-1" style="color: #4f46e5;">{{ $pmCount ?? 1 }}</div>
                 <div class="d-flex align-items-center justify-content-between">
                     <small class="text-muted fs-11">Client Projects &amp; Sprints</small>
-                    <a href="{{ route('admin.users.create', ['role' => 'project_manager']) }}" class="fs-11 fw-semibold text-decoration-none" style="color: #4f46e5;">+ Add PM</a>
+                    <!-- <a href="{{ route('admin.users.create', ['role' => 'project_manager']) }}" class="fs-11 fw-semibold text-decoration-none" style="color: #4f46e5;">+ Add PM</a> -->
                 </div>
             </div>
         </div>
@@ -63,7 +66,10 @@
         <div class="col-sm-6 col-lg-3">
             <div class="dash-card p-3 h-100 position-relative" style="border-top: 3px solid #d97706;">
                 <div class="d-flex align-items-center justify-content-between mb-2">
-                    <span class="fs-12 text-muted fw-medium">Team Leaders (TL)</span>
+                    <a href="{{ route('admin.users.index', ['role' => 'team_leader']) }}"
+                        class="text-decoration-none fw-semibold fs-11">
+                        <span class="fs-12 text-muted fw-medium">Team Leaders (TL)</span> 
+                    </a>
                     <span class="rounded-2 d-flex align-items-center justify-content-center" style="width: 34px; height: 34px; background: #fffbeb; color: #d97706;">
                         <i class="bi bi-diagram-3-fill"></i>
                     </span>
@@ -71,7 +77,7 @@
                 <div class="fs-24 fw-bold mb-1" style="color: #d97706;">{{ $tlCount ?? 1 }}</div>
                 <div class="d-flex align-items-center justify-content-between">
                     <small class="text-muted fs-11">Technical Leads &amp; Reviews</small>
-                    <a href="{{ route('admin.users.create', ['role' => 'team_leader']) }}" class="fs-11 fw-semibold text-decoration-none" style="color: #d97706;">+ Add TL</a>
+                    <!-- <a href="{{ route('admin.users.create', ['role' => 'team_leader']) }}" class="fs-11 fw-semibold text-decoration-none" style="color: #d97706;">+ Add TL</a> -->
                 </div>
             </div>
         </div>
@@ -79,7 +85,10 @@
         <div class="col-sm-6 col-lg-3">
             <div class="dash-card p-3 h-100 position-relative" style="border-top: 3px solid #059669;">
                 <div class="d-flex align-items-center justify-content-between mb-2">
-                    <span class="fs-12 text-muted fw-medium">Employees / Developers</span>
+                    <a href="{{ route('admin.users.index', ['role' => 'employee']) }}"
+                        class="text-decoration-none fw-semibold fs-11">
+                        <span class="fs-12 text-muted fw-medium">Employees / Developers</span>
+                    </a>
                     <span class="rounded-2 d-flex align-items-center justify-content-center" style="width: 34px; height: 34px; background: #ecfdf5; color: #059669;">
                         <i class="bi bi-person-badge-fill"></i>
                     </span>
@@ -87,200 +96,164 @@
                 <div class="fs-24 fw-bold mb-1" style="color: #059669;">{{ $employeeCount ?? 1 }}</div>
                 <div class="d-flex align-items-center justify-content-between">
                     <small class="text-muted fs-11">Engineers &amp; Execution</small>
-                    <a href="{{ route('admin.users.create', ['role' => 'employee']) }}" class="fs-11 fw-semibold text-decoration-none" style="color: #059669;">+ Add Emp</a>
+                    <!-- <a href="{{ route('admin.users.create', ['role' => 'employee']) }}" class="fs-11 fw-semibold text-decoration-none" style="color: #059669;">+ Add Emp</a> -->
                 </div>
             </div>
         </div>
     </div>
 
     {{-- 8 Metric Cards Grid --}}
-    <div class="row g-3 mb-4">
-        <div class="col-sm-6 col-lg-3">
-            <x-stat-card label="Total Employees" :value="$totalUsers ?? 45" icon="bi-people-fill" color="primary" trend="+4" footer="joined this quarter" />
-        </div>
-        <div class="col-sm-6 col-lg-3">
-            <x-stat-card label="Active Projects" value="18" icon="bi-folder-check" color="teal" footer="6 in planning &bull; 2 on hold" />
-        </div>
-        <div class="col-sm-6 col-lg-3">
-            <x-stat-card label="Total Sprinted Tasks" value="240" icon="bi-list-task" color="indigo" footer="Across 18 enterprise portals" />
-        </div>
-        <div class="col-sm-6 col-lg-3">
-            <x-stat-card label="Completed Tasks" value="186" icon="bi-check-circle-fill" color="success" valueClass="text-success" trend="77.5%" footer="completion rate" />
-        </div>
-        <div class="col-sm-6 col-lg-3">
-            <x-stat-card label="Awaiting QA / Review" value="14" icon="bi-hourglass-split" color="warning" valueClass="text-warning" footer="Awaiting PM/TL signoff" />
-        </div>
-        <div class="col-sm-6 col-lg-3">
-            <x-stat-card label="Overdue Tasks" value="3" icon="bi-exclamation-triangle-fill" color="danger" valueClass="text-danger" footer="Immediate escalation" />
-        </div>
-        <div class="col-sm-6 col-lg-3">
-            <x-stat-card label="High Priority Tasks" value="12" icon="bi-fire" color="danger" footer="Due within 48 hours" />
-        </div>
-        <div class="col-sm-6 col-lg-3">
-            <x-stat-card label="Sprint Velocity" value="94.2%" icon="bi-graph-up-arrow" color="sky" trend="High" footer="velocity efficiency" />
-        </div>
+    {{-- Live metrics --}}
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-3">
+        <x-stat-card label="Active Projects" :value="$projectStatus['active'] ?? 0" icon="bi-folder-check" color="teal"
+            :footer="($projectStatus['planned'] ?? 0) . ' planned • ' . ($projectStatus['on_hold'] ?? 0) . ' on hold'" />
     </div>
+    <div class="col-sm-6 col-lg-3">
+        <x-stat-card label="Total Tasks" :value="$totalTasks" icon="bi-list-task" color="indigo"
+            :footer="'Across ' . $totalProjects . ' projects'" />
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <x-stat-card label="Completed Tasks" :value="$doneTasks" icon="bi-check-circle-fill" color="success" valueClass="text-success"
+            :trend="$completionRate . '%'" footer="completion rate" />
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <x-stat-card label="Awaiting Review" :value="$inReview" icon="bi-hourglass-split" color="warning" valueClass="text-warning"
+            footer="Waiting for TL or PM sign-off" />
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <x-stat-card label="Overdue Tasks" :value="$overdueTasks" icon="bi-exclamation-triangle-fill" color="danger" valueClass="text-danger"
+            footer="Past due date and not done" />
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <x-stat-card label="High Priority Open" :value="$highOpen" icon="bi-fire" color="danger"
+            footer="Urgent and high, not done" />
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <x-stat-card label="Hours Logged" :value="$hoursTotal . ' h'" icon="bi-clock-history" color="sky"
+            :footer="'This week: ' . $hoursWeek . ' h'" />
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <a href="{{ route('admin.hours.index') }}" class="text-decoration-none">
+            <x-stat-card label="Pending Hour Requests" :value="$pendingHours" icon="bi-hourglass" color="primary"
+                :footer="$awaitingConfirm . ' completed tasks await confirmation'" />
+        </a>
+    </div>
+</div>
 
     {{-- Interactive Visual Analytics Row --}}
+    {{-- Charts --}}
     <div class="row g-4 mb-4">
-        {{-- Task Priority Breakdown Chart --}}
         <div class="col-lg-8">
-            <x-card title="Sprint Task Distribution by Status" icon="bi-bar-chart-fill" badge="Live Sprints" class="h-100">
-                <canvas id="taskStatusBarChart" height="110"></canvas>
+            <x-card title="Task Distribution by Status" icon="bi-bar-chart-fill" badge="{{ $totalTasks }} tasks" class="h-100">
+                <div style="height: 260px;"><canvas id="taskStatusBarChart"></canvas></div>
             </x-card>
         </div>
 
-        {{-- Project Portfolio Status Doughnut --}}
         <div class="col-lg-4">
-            <x-card title="Project Portfolio" icon="bi-pie-chart-fill" badge="24 Total" class="h-100">
+            <x-card title="Project Portfolio" icon="bi-pie-chart-fill" badge="{{ $totalProjects }} Total" class="h-100">
                 <div class="d-flex flex-column align-items-center justify-content-center">
-                    <div style="width: 190px; height: 190px;">
-                        <canvas id="projectDoughnutChart"></canvas>
-                    </div>
-                    <div class="d-flex flex-wrap justify-content-center gap-3 mt-3 fs-12">
-                        <span class="text-muted"><x-badge status="active" text="Active (18)" /></span>
-                        <span class="text-muted"><x-badge status="completed" text="Completed (4)" /></span>
-                        <span class="text-muted"><x-badge status="planning" text="Planning (2)" /></span>
+                    <div style="width: 190px; height: 190px;"><canvas id="projectDoughnutChart"></canvas></div>
+                    <div class="d-flex flex-wrap justify-content-center gap-2 mt-3 fs-12">
+                        @foreach ($projectChart['labels'] as $i => $label)
+                            <span class="badge" style="background: {{ $projectChart['colors'][$i] }}1a; color: {{ $projectChart['colors'][$i] }};">
+                                {{ $label }} ({{ $projectChart['data'][$i] }})
+                            </span>
+                        @endforeach
                     </div>
                 </div>
             </x-card>
         </div>
     </div>
 
+
     {{-- Upcoming Milestones & Recent Audit Activities --}}
     <div class="row g-4 mb-4">
-        {{-- Active Projects Table --}}
         <div class="col-lg-8">
-            <x-card title="Active Client Deliveries &bull; Milestones" icon="bi-folder-fill" class="mb-0" noBodyPadding="true">
+            <x-card title="Active Deliveries &bull; Milestones" icon="bi-folder-fill" class="mb-0" noBodyPadding="true">
                 <x-slot:action>
-                    <a href="javascript:void(0)" class="fs-12 text-decoration-none fw-semibold">View All Projects &rarr;</a>
+                    <a href="{{ route('admin.projects.index') }}" class="fs-12 text-decoration-none fw-semibold">View All Projects &rarr;</a>
                 </x-slot:action>
 
                 <div class="table-responsive">
                     <table class="dash-table">
                         <thead>
                             <tr>
-                                <th>Project Name</th>
+                               <th>Project</th>
                                 <th>Lead PM</th>
                                 <th>Deadline</th>
                                 <th>Progress</th>
+                                <th>Hours</th>
                                 <th>Status</th>
                             </tr>
                         </thead>
                         <tbody>
-                            <tr>
-                                <td>
-                                    <div class="fw-semibold text-navy">Baseline ERP Cloud Platform</div>
-                                    <small class="text-muted">Enterprise Software Solution</small>
-                                </td>
-                                <td>Sarah Jenkins</td>
-                                <td>Dec 20, 2026</td>
-                                <td style="width: 140px;">
-                                    <div class="d-flex align-items-center gap-2">
-                                        <div class="progress flex-grow-1" style="height: 6px;">
-                                            <div class="progress-bar bg-primary" role="progressbar" style="width: 84%"></div>
+                            @forelse ($deliveries as $project)
+                                @php
+                                    $pct = $project->tasks_count ? round($project->done_tasks_count / $project->tasks_count * 100) : 0;
+                                    $late = $project->deadline && $project->deadline->isPast() && $project->status !== 'completed';
+                                    $bar = $late ? 'bg-danger' : ($pct >= 75 ? 'bg-success' : ($pct >= 40 ? 'bg-primary' : 'bg-warning'));
+                                    $meta = [
+                                        'planned'   => ['Planned',  '#eff6ff', '#2563eb'],
+                                        'active'    => ['Active',   '#ecfdf5', '#047857'],
+                                        'on_hold'   => ['On Hold',  '#fffbeb', '#b45309'],
+                                        'completed' => ['Completed', '#f1f5f9', '#475569'],
+                                    ][$project->status] ?? ['—', '#f1f5f9', '#475569'];
+                                    $detail = \Illuminate\Support\Facades\Route::has('admin.projects.show')
+                                        ? route('admin.projects.show', $project)
+                                        : route('admin.projects.edit', $project);
+                                @endphp
+                                <tr>
+                                    <td>
+                                        <a href="{{ $detail }}" class="fw-semibold text-navy text-decoration-none">{{ $project->name }}</a>
+                                        <small class="text-muted d-block">{{ $project->done_tasks_count }} / {{ $project->tasks_count }} tasks done</small>
+                                    </td>
+                                    <td class="fs-13">{{ $project->manager?->name ?? '—' }}</td>
+                                    <td class="fs-12 {{ $late ? 'text-danger fw-semibold' : 'text-muted' }}">
+                                        {{ $project->deadline?->format('M d, Y') ?? '—' }}
+                                        @if ($late)<i class="bi bi-exclamation-circle-fill ms-1" title="Overdue"></i>@endif
+                                    </td>
+                                    <td style="width: 140px;">
+                                        <div class="d-flex align-items-center gap-2">
+                                            <div class="progress flex-grow-1" style="height: 6px;">
+                                                <div class="progress-bar {{ $bar }}" role="progressbar" style="width: {{ $pct }}%"></div>
+                                            </div>
+                                            <span class="fs-12 fw-semibold">{{ $pct }}%</span>
                                         </div>
-                                        <span class="fs-12 fw-semibold">84%</span>
-                                    </div>
-                                </td>
-                                <td><x-badge status="active" /></td>
-                            </tr>
-                            <tr>
-                                <td>
-                                    <div class="fw-semibold text-navy">Fintech Payment Gateway API</div>
-                                    <small class="text-muted">Banking &amp; Transactions</small>
-                                </td>
-                                <td>Sarah Jenkins</td>
-                                <td>Jan 15, 2027</td>
-                                <td>
-                                    <div class="d-flex align-items-center gap-2">
-                                        <div class="progress flex-grow-1" style="height: 6px;">
-                                            <div class="progress-bar bg-success" role="progressbar" style="width: 92%"></div>
-                                        </div>
-                                        <span class="fs-12 fw-semibold">92%</span>
-                                    </div>
-                                </td>
-                                <td><x-badge status="in_review" /></td>
-                            </tr>
-                            <tr>
-                                <td>
-                                    <div class="fw-semibold text-navy">Logistics GPS Tracking Mobile App</div>
-                                    <small class="text-muted">Flutter &amp; Go Backend</small>
-                                </td>
-                                <td>Vikram Malhotra</td>
-                                <td>Nov 30, 2026</td>
-                                <td>
-                                    <div class="d-flex align-items-center gap-2">
-                                        <div class="progress flex-grow-1" style="height: 6px;">
-                                            <div class="progress-bar bg-warning" role="progressbar" style="width: 58%"></div>
-                                        </div>
-                                        <span class="fs-12 fw-semibold">58%</span>
-                                    </div>
-                                </td>
-                                <td><x-badge status="active" /></td>
-                            </tr>
-                            <tr>
-                                <td>
-                                    <div class="fw-semibold text-navy">Healthcare Telemedicine Portal</div>
-                                    <small class="text-muted">HIPAA Compliant System</small>
-                                </td>
-                                <td>Sarah Jenkins</td>
-                                <td>Dec 05, 2026</td>
-                                <td>
-                                    <div class="d-flex align-items-center gap-2">
-                                        <div class="progress flex-grow-1" style="height: 6px;">
-                                            <div class="progress-bar bg-danger" role="progressbar" style="width: 32%"></div>
-                                        </div>
-                                        <span class="fs-12 fw-semibold">32%</span>
-                                    </div>
-                                </td>
-                                <td><x-badge status="overdue" text="Delayed" /></td>
-                            </tr>
+                                    </td>
+                                    <td class="fs-13">{{ (float) $project->total_hours }} h</td>
+                                    <td>
+                                        <span class="badge rounded-pill" style="background: {{ $meta[1] }}; color: {{ $meta[2] }};">{{ $late ? 'Delayed' : $meta[0] }}</span>
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr><td colspan="6" class="text-center text-muted fs-13 py-4">No active projects yet.</td></tr>
+                            @endforelse
                         </tbody>
                     </table>
                 </div>
             </x-card>
         </div>
 
-        {{-- Live Audit Activity Stream --}}
         <div class="col-lg-4">
-            <x-card title="Real-Time Audit Log" icon="bi-clock-history" class="mb-0">
+            <x-card title="Recent Activity" icon="bi-clock-history" class="mb-0">
                 <x-slot:action>
                     <x-badge status="active" text="Live" />
                 </x-slot:action>
 
                 <div class="d-flex flex-column gap-3 fs-13">
-                    <div class="d-flex gap-2">
-                        <span class="text-primary mt-1"><i class="bi bi-check2-circle fs-6"></i></span>
-                        <div>
-                            <span class="fw-semibold text-navy">Rohan Verma</span> completed task <em>OAuth2 Refresh Handler</em>
-                            <small class="text-muted d-block fs-11">5 mins ago &bull; Baseline ERP</small>
+                    @forelse ($activity as $a)
+                        <div class="d-flex gap-2">
+                            <span class="{{ $a['color'] }} mt-1"><i class="bi {{ $a['icon'] }} fs-6"></i></span>
+                            <div>
+                                <span class="fw-semibold text-navy">{{ $a['who'] }}</span>
+                                {{ $a['before'] }} <em>{{ $a['task'] }}</em> {{ $a['after'] }}
+                                <small class="text-muted d-block fs-11">{{ $a['at']->diffForHumans() }} &bull; {{ $a['project'] ?? '—' }}</small>
+                            </div>
                         </div>
-                    </div>
-
-                    <div class="d-flex gap-2">
-                        <span class="text-warning mt-1"><i class="bi bi-hourglass-split fs-6"></i></span>
-                        <div>
-                            <span class="fw-semibold text-navy">Vikram Malhotra</span> submitted <em>Sprint 14 Review</em> for PM approval
-                            <small class="text-muted d-block fs-11">24 mins ago &bull; Logistics Portal</small>
-                        </div>
-                    </div>
-
-                    <div class="d-flex gap-2">
-                        <span class="text-success mt-1"><i class="bi bi-person-plus-fill fs-6"></i></span>
-                        <div>
-                            <span class="fw-semibold text-navy">Sarah Jenkins</span> assigned 3 developers to <em>Fintech API</em>
-                            <small class="text-muted d-block fs-11">1 hr ago &bull; Allocation</small>
-                        </div>
-                    </div>
-
-                    <div class="d-flex gap-2">
-                        <span class="text-danger mt-1"><i class="bi bi-flag-fill fs-6"></i></span>
-                        <div>
-                            <span class="fw-semibold text-navy">System Alert:</span> Deadline approaching for <em>Telemedicine Portal</em>
-                            <small class="text-muted d-block fs-11">2 hrs ago &bull; Automated Alert</small>
-                        </div>
-                    </div>
+                    @empty
+                        <p class="text-muted fs-13 mb-0">No activity yet.</p>
+                    @endforelse
                 </div>
             </x-card>
         </div>
@@ -361,58 +334,59 @@
     @endif
 
     <x-slot:scripts>
-        <script>
-        $(document).ready(function() {
-            // Task Status Bar Chart
-            const barCtx = document.getElementById('taskStatusBarChart');
-            if (barCtx) {
-                new Chart(barCtx, {
-                    type: 'bar',
-                    data: {
-                        labels: ['Completed', 'In Progress', 'In Review', 'To Do', 'Overdue'],
-                        datasets: [{
-                            label: 'Tasks',
-                            data: [186, 32, 14, 5, 3],
-                            backgroundColor: ['#16A34A', '#2563EB', '#D97706', '#64748B', '#DC2626'],
-                            borderRadius: 6
-                        }]
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        plugins: { legend: { display: false } },
-                        scales: {
-                            y: { beginAtZero: true, grid: { color: '#F1F5F9' } },
-                            x: { grid: { display: false } }
-                        }
-                    }
-                });
-            }
+    <script>
+    $(document).ready(function () {
+        const taskChart = @json($taskChart);
+        const projectChart = @json($projectChart);
 
-            // Project Portfolio Doughnut Chart
-            const doughnutCtx = document.getElementById('projectDoughnutChart');
-            if (doughnutCtx) {
-                new Chart(doughnutCtx, {
-                    type: 'doughnut',
-                    data: {
-                        labels: ['Active', 'Completed', 'Planning', 'On Hold'],
-                        datasets: [{
-                            data: [18, 4, 2, 0],
-                            backgroundColor: ['#2563EB', '#16A34A', '#4F46E5', '#CBD5E1'],
-                            borderWidth: 2,
-                            borderColor: '#FFFFFF'
-                        }]
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        cutout: '72%',
-                        plugins: { legend: { display: false } }
+        const barCtx = document.getElementById('taskStatusBarChart');
+        if (barCtx) {
+            new Chart(barCtx, {
+                type: 'bar',
+                data: {
+                    labels: taskChart.labels,
+                    datasets: [{
+                        label: 'Tasks',
+                        data: taskChart.data,
+                        backgroundColor: ['#16A34A', '#2563EB', '#D97706', '#64748B', '#DC2626'],
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#F1F5F9' } },
+                        x: { grid: { display: false } }
                     }
-                });
-            }
-        });
-        </script>
-    </x-slot:scripts>
+                }
+            });
+        }
+
+        const doughnutCtx = document.getElementById('projectDoughnutChart');
+        if (doughnutCtx) {
+            new Chart(doughnutCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: projectChart.labels,
+                    datasets: [{
+                        data: projectChart.data,
+                        backgroundColor: projectChart.colors,
+                        borderWidth: 2,
+                        borderColor: '#FFFFFF'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '72%',
+                    plugins: { legend: { display: false } }
+                }
+            });
+        }
+    });
+    </script>
+</x-slot:scripts>
 
 </x-layouts.dashboard>

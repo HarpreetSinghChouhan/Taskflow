@@ -23,7 +23,7 @@
     <div class="row">
         <div class="col-lg-8">
             <x-card>
-                <form method="POST" action="{{ route('pm.projects.update', $project) }}">
+                <form id="pmProjectForm" method="POST" action="{{ route('pm.projects.update', $project) }}" novalidate>
                     @csrf
                     @method('PUT')
 
@@ -32,7 +32,7 @@
                             Project Name <span class="text-danger">*</span>
                         </label>
                         <input type="text" class="form-control @error('name') is-invalid @enderror" id="name" name="name"
-                               value="{{ old('name', $project->name) }}" required>
+                               value="{{ old('name', $project->name) }}">
                     </div>
 
                     <div class="mb-3">
@@ -52,7 +52,7 @@
                             <label for="status" class="form-label fw-semibold text-navy fs-13">
                                 Status <span class="text-danger">*</span>
                             </label>
-                            <select class="form-select @error('status') is-invalid @enderror" id="status" name="status" required>
+                            <select class="form-select @error('status') is-invalid @enderror" id="status" name="status">
                                 @foreach (['planned' => 'Planned', 'active' => 'Active', 'on_hold' => 'On Hold', 'completed' => 'Completed'] as $value => $label)
                                     <option value="{{ $value }}" {{ old('status', $project->status) === $value ? 'selected' : '' }}>
                                         {{ $label }}
@@ -86,5 +86,55 @@
             </x-card>
         </div>
     </div>
+
+    <x-slot:scripts>
+        <script>
+            $(function () {
+                TaskFlowForm.bind($('#pmProjectForm'), function () {
+                    let firstInvalid = null;
+
+                    const $name = $('#name');
+                    const nameVal = $.trim($name.val());
+                    TaskFlowForm.clearError($name);
+                    if (!nameVal) {
+                        TaskFlowForm.setError($name, 'Project name is required.');
+                        firstInvalid = firstInvalid || $name;
+                    } else if (nameVal.length > 150) {
+                        TaskFlowForm.setError($name, 'Project name cannot exceed 150 characters.');
+                        firstInvalid = firstInvalid || $name;
+                    }
+
+                    const $desc = $('#description');
+                    TaskFlowForm.clearError($desc);
+                    if (($desc.val() || '').length > 5000) {
+                        TaskFlowForm.setError($desc, 'Description cannot exceed 5000 characters.');
+                        firstInvalid = firstInvalid || $desc;
+                    }
+
+                    const $status = $('#status');
+                    TaskFlowForm.clearError($status);
+                    if (!$status.val()) {
+                        TaskFlowForm.setError($status, 'Please select a project status.');
+                        firstInvalid = firstInvalid || $status;
+                    }
+
+                    const $start = $('#start_date');
+                    const $deadline = $('#deadline');
+                    TaskFlowForm.clearError($start);
+                    TaskFlowForm.clearError($deadline);
+                    if ($start.val() && $deadline.val() && $deadline.val() < $start.val()) {
+                        TaskFlowForm.setError($deadline, 'Deadline cannot be before the start date.');
+                        firstInvalid = firstInvalid || $deadline;
+                    }
+
+                    if (firstInvalid) {
+                        firstInvalid.trigger('focus');
+                        return false;
+                    }
+                    return true;
+                });
+            });
+        </script>
+    </x-slot:scripts>
 
 </x-layouts.dashboard>

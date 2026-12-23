@@ -3,7 +3,7 @@
         Project Name <span class="text-danger">*</span>
     </label>
     <input type="text" class="form-control @error('name') is-invalid @enderror" id="name" name="name"
-           placeholder="e.g. Client Portal Redesign" value="{{ old('name', $project->name ?? '') }}" required>
+           placeholder="e.g. Client Portal Redesign" value="{{ old('name', $project->name ?? '') }}">
     @error('name')
         <div class="invalid-feedback">{{ $message }}</div>
     @enderror
@@ -23,7 +23,7 @@
         <label for="project_manager_id" class="form-label fw-semibold text-navy fs-13">
             Project Manager <span class="text-danger">*</span>
         </label>
-        <select class="form-select @error('project_manager_id') is-invalid @enderror" id="project_manager_id" name="project_manager_id" required>
+        <select class="form-select @error('project_manager_id') is-invalid @enderror" id="project_manager_id" name="project_manager_id">
             <option value="">Select...</option>
             @foreach ($projectManagers as $pm)
                 <option value="{{ $pm->id }}"
@@ -44,7 +44,7 @@
         <label for="status" class="form-label fw-semibold text-navy fs-13">
             Status <span class="text-danger">*</span>
         </label>
-        <select class="form-select @error('status') is-invalid @enderror" id="status" name="status" required>
+        <select class="form-select @error('status') is-invalid @enderror" id="status" name="status">
             @foreach (['planned' => 'Planned', 'active' => 'Active', 'on_hold' => 'On Hold', 'completed' => 'Completed'] as $value => $label)
                 <option value="{{ $value }}"
                     {{ old('status', $project->status ?? 'planned') === $value ? 'selected' : '' }}>

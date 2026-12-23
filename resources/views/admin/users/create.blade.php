@@ -36,7 +36,7 @@
     <div class="row">
         <div class="col-lg-12">
             <x-card>
-                <form method="POST" action="{{ route('admin.users.store') }}" id="createUserForm">
+                <form method="POST" action="{{ route('admin.users.store') }}" id="createUserForm" novalidate>
                     @csrf
 
                     {{-- Step 1: Select Role --}}
@@ -50,7 +50,7 @@
                                 <label class="role-selector-card w-100 p-3 rounded-3 border cursor-pointer h-100 d-block position-relative"
                                        style="transition: all 0.2s ease;" id="label-role-pm">
                                     <input type="radio" name="role" value="project_manager" class="role-radio visually-hidden"
-                                           {{ old('role', $defaultRole) === 'project_manager' ? 'checked' : '' }} required>
+                                           {{ old('role', $defaultRole) === 'project_manager' ? 'checked' : '' }}>
                                     <div class="d-flex align-items-center justify-content-between mb-2">
                                         <div class="rounded-2 d-flex align-items-center justify-content-center"
                                              style="width: 38px; height: 38px; background: #eef2ff; color: #4f46e5; font-size: 18px;">
@@ -68,7 +68,7 @@
                                 <label class="role-selector-card w-100 p-3 rounded-3 border cursor-pointer h-100 d-block position-relative"
                                        style="transition: all 0.2s ease;" id="label-role-tl">
                                     <input type="radio" name="role" value="team_leader" class="role-radio visually-hidden"
-                                           {{ old('role', $defaultRole) === 'team_leader' ? 'checked' : '' }} required>
+                                           {{ old('role', $defaultRole) === 'team_leader' ? 'checked' : '' }}>
                                     <div class="d-flex align-items-center justify-content-between mb-2">
                                         <div class="rounded-2 d-flex align-items-center justify-content-center"
                                              style="width: 38px; height: 38px; background: #fffbeb; color: #d97706; font-size: 18px;">
@@ -86,7 +86,7 @@
                                 <label class="role-selector-card w-100 p-3 rounded-3 border cursor-pointer h-100 d-block position-relative"
                                        style="transition: all 0.2s ease;" id="label-role-emp">
                                     <input type="radio" name="role" value="employee" class="role-radio visually-hidden"
-                                           {{ old('role', $defaultRole) === 'employee' ? 'checked' : '' }} required>
+                                           {{ old('role', $defaultRole) === 'employee' ? 'checked' : '' }}>
                                     <div class="d-flex align-items-center justify-content-between mb-2">
                                         <div class="rounded-2 d-flex align-items-center justify-content-center"
                                              style="width: 38px; height: 38px; background: #ecfdf5; color: #059669; font-size: 18px;">
@@ -110,7 +110,7 @@
                                 Full Name <span class="text-danger">*</span>
                             </label>
                             <input type="text" class="form-control @error('name') is-invalid @enderror" id="name" name="name"
-                                   placeholder="e.g. John Doe" value="{{ old('name') }}" required>
+                                   placeholder="e.g. John Doe" value="{{ old('name') }}">
                             @error('name')
                                 <div class="invalid-feedback">{{ $message }}</div>
                             @enderror
@@ -121,7 +121,7 @@
                                 Email Address <span class="text-danger">*</span>
                             </label>
                             <input type="email" class="form-control @error('email') is-invalid @enderror" id="email" name="email"
-                                   placeholder="e.g. john@baselineitdevelopment.com" value="{{ old('email') }}" required>
+                                   placeholder="e.g. john@baselineitdevelopment.com" value="{{ old('email') }}">
                             @error('email')
                                 <div class="invalid-feedback">{{ $message }}</div>
                             @enderror
@@ -168,7 +168,7 @@
                             <label for="status" class="form-label fw-semibold text-navy fs-13">
                                 Account Status <span class="text-danger">*</span>
                             </label>
-                            <select class="form-select @error('status') is-invalid @enderror" id="status" name="status" required>
+                            <select class="form-select @error('status') is-invalid @enderror" id="status" name="status">
                                 <option value="active" {{ old('status', 'active') === 'active' ? 'selected' : '' }}>Active (Can login immediately)</option>
                                 <option value="inactive" {{ old('status') === 'inactive' ? 'selected' : '' }}>Inactive (Access disabled)</option>
                             </select>
@@ -216,7 +216,7 @@
                         </label>
                         <div class="input-group">
                             <input type="password" class="form-control @error('password') is-invalid @enderror" id="password" name="password"
-                                   placeholder="Enter initial password (min 6 characters)" required>
+                                   placeholder="Enter initial password (min 6 characters)">
                             <button class="btn btn-outline-secondary" type="button" id="togglePasswordBtn">
                                 <i class="bi bi-eye" id="toggleIcon"></i>
                             </button>
@@ -371,6 +371,84 @@
 
                     $('#password').val(chars.join('')).attr('type', 'text');
                     $('#toggleIcon').removeClass('bi-eye').addClass('bi-eye-slash');
+                    TaskFlowForm.clearError($('#password'));
+                });
+
+                TaskFlowForm.bind($('#createUserForm'), function () {
+                    let firstInvalid = null;
+                    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+                    const $name = $('#name');
+                    const nameVal = $.trim($name.val());
+                    TaskFlowForm.clearError($name);
+                    if (!nameVal) {
+                        TaskFlowForm.setError($name, 'Full name is required.');
+                        firstInvalid = firstInvalid || $name;
+                    } else if (nameVal.length > 100) {
+                        TaskFlowForm.setError($name, 'Full name cannot exceed 100 characters.');
+                        firstInvalid = firstInvalid || $name;
+                    }
+
+                    const $email = $('#email');
+                    const emailVal = $.trim($email.val());
+                    TaskFlowForm.clearError($email);
+                    if (!emailVal) {
+                        TaskFlowForm.setError($email, 'Email address is required.');
+                        firstInvalid = firstInvalid || $email;
+                    } else if (!emailRegex.test(emailVal)) {
+                        TaskFlowForm.setError($email, 'Please enter a valid email address.');
+                        firstInvalid = firstInvalid || $email;
+                    } else if (emailVal.length > 150) {
+                        TaskFlowForm.setError($email, 'Email cannot exceed 150 characters.');
+                        firstInvalid = firstInvalid || $email;
+                    }
+
+                    const $phone = $('#phone');
+                    TaskFlowForm.clearError($phone);
+                    if ($.trim($phone.val()).length > 20) {
+                        TaskFlowForm.setError($phone, 'Phone number cannot exceed 20 characters.');
+                        firstInvalid = firstInvalid || $phone;
+                    }
+
+                    const $designation = $('#designation');
+                    TaskFlowForm.clearError($designation);
+                    if ($.trim($designation.val()).length > 100) {
+                        TaskFlowForm.setError($designation, 'Designation cannot exceed 100 characters.');
+                        firstInvalid = firstInvalid || $designation;
+                    }
+
+                    const role = $('input[name="role"]:checked').val();
+                    const $reportsTo = $('#reports_to');
+                    TaskFlowForm.clearError($reportsTo);
+                    if ((role === 'team_leader' || role === 'employee') && !$reportsTo.val()) {
+                        TaskFlowForm.setError($reportsTo, 'Please select who this member reports to.');
+                        firstInvalid = firstInvalid || $reportsTo;
+                    }
+
+                    const $password = $('#password');
+                    const pwdVal = $password.val() || '';
+                    TaskFlowForm.clearError($password);
+                    if (!pwdVal) {
+                        TaskFlowForm.setError($password, 'Initial password is required.');
+                        firstInvalid = firstInvalid || $password;
+                    } else if (pwdVal.length < 6) {
+                        TaskFlowForm.setError($password, 'Password must be at least 6 characters.');
+                        firstInvalid = firstInvalid || $password;
+                    } else if (
+                        !/[a-z]/.test(pwdVal) ||
+                        !/[A-Z]/.test(pwdVal) ||
+                        !/[0-9]/.test(pwdVal) ||
+                        !/[@#$%^&*!~?<>]/.test(pwdVal)
+                    ) {
+                        TaskFlowForm.setError($password, 'Password needs 1 uppercase, 1 lowercase, 1 number and 1 special character (@#$%^&*!~?<>).');
+                        firstInvalid = firstInvalid || $password;
+                    }
+
+                    if (firstInvalid) {
+                        firstInvalid.trigger('focus');
+                        return false;
+                    }
+                    return true;
                 });
             });
         </script>

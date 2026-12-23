@@ -215,7 +215,10 @@
 
                                     {{-- Status Toggle --}}
                                     @if ($member->id !== Auth::id())
-                                        <form method="POST" action="{{ route('admin.users.toggle-status', $member) }}" class="d-inline" onsubmit="return confirm('Toggle status for {{ addslashes($member->name) }}?')">
+                                    
+                                    <form method="POST" action="{{ route('admin.users.toggle-status', $member) }}" class="d-inline"
+                                            data-confirm="{{ $member->status === 'active' ? 'Deactivate' : 'Activate' }} {{ $member->name }}?"
+                                            data-confirm-button="Yes, {{ $member->status === 'active' ? 'deactivate' : 'activate' }}">
                                             @csrf
                                             @method('PATCH')
                                             <button type="submit" class="btn btn-sm {{ $member->status === 'active' ? 'btn-outline-warning' : 'btn-outline-success' }} px-2 py-1 fs-12 rounded-2" title="{{ $member->status === 'active' ? 'Deactivate' : 'Activate' }}">
@@ -224,7 +227,10 @@
                                         </form>
 
                                         {{-- Delete Link --}}
-                                        <form method="POST" action="{{ route('admin.users.destroy', $member) }}" class="d-inline" onsubmit="return confirm('Are you sure you want to delete {{ addslashes($member->name) }}? This user can be restored later.')">
+                                        <form method="POST" action="{{ route('admin.users.destroy', $member) }}" class="d-inline"
+                                            data-confirm="Delete {{ $member->name }}? This user can be restored later."
+                                            data-confirm-button="Yes, delete" data-confirm-danger>
+                                        <!-- <form method="POST" action="{{ route('admin.users.destroy', $member) }}" class="d-inline" onsubmit="return confirm('Are you sure you want to delete {{ addslashes($member->name) }}? This user can be restored later.')"> -->
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="btn btn-sm btn-outline-danger px-2 py-1 fs-12 rounded-2" title="Delete User">

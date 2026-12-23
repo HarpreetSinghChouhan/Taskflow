@@ -4,49 +4,41 @@
  */
 
 $(document).ready(function () {
+
     'use strict';
 
     const $sidebar = $('#dashSidebar');
     const $backdrop = $('#sidebarBackdrop');
     const $toggleBtn = $('#sidebarToggleBtn');
 
-    // ── Sidebar Toggle Functionality ──
+    // Sidebar Toggle: Desktop + Mobile
     $toggleBtn.on('click', function (e) {
         e.preventDefault();
-        $sidebar.toggleClass('show');
-        $backdrop.toggleClass('show');
+
+        if ($(window).width() > 991) {
+            $('body').toggleClass('sidebar-collapsed');
+        } else {
+            $sidebar.toggleClass('show');
+            $backdrop.toggleClass('show');
+        }
     });
 
-    // Close on backdrop click (mobile)
+    // Close sidebar on backdrop click
     $backdrop.on('click', function () {
         $sidebar.removeClass('show');
         $backdrop.removeClass('show');
     });
 
-    // Close on window resize if expanded on mobile
+    // Resize handling
     $(window).on('resize', function () {
+
         if ($(window).width() > 991) {
             $sidebar.removeClass('show');
             $backdrop.removeClass('show');
+        } else {
+            $('body').removeClass('sidebar-collapsed');
         }
+
     });
 
-    // ── Live Clock (Topnav) ──
-    function updateClock() {
-        const $clock = $('#liveClock');
-        if ($clock.length) {
-            const now = new Date();
-            const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-            $clock.text(timeStr);
-        }
-    }
-    updateClock();
-    setInterval(updateClock, 30000);
-
-    // ── Auto Dismiss Alerts ──
-    setTimeout(function () {
-        $('.alert.alert-dismissible').fadeOut(400, function () {
-            $(this).remove();
-        });
-    }, 5000);
 });
