@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Pm;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class TeamLeaderController extends Controller
@@ -17,16 +18,19 @@ class TeamLeaderController extends Controller
         $pm = Auth::user();
         $search = $request->query('search');
 
+        // Only projects owned by this PM
+        $ownProject = fn ($p) => $p->where('project_manager_id', $pm->id);
+
         $query = $pm->reports()
             ->where('role', 'team_leader')
             ->with(['reports' => fn ($q) => $q->where('role', 'employee')->orderBy('name')])
             ->withCount([
                 'reports as employees_count' => fn ($q) => $q->where('role', 'employee'),
-                // Only tasks from this PM's own projects
-                'assignedTasks as tasks_count' => fn ($q) => $q->whereHas(
-                    'project',
-                    fn ($p) => $p->where('project_manager_id', $pm->id)
-                ),
+                'assignedTasks as tasks_count' => fn ($q) => $q->whereHas('project', $ownProject),
+                // Unique projects of this PM in which the team leader has tasks
+                'assignedTasks as projects_count' => fn ($q) => $q
+                    ->whereHas('project', $ownProject)
+                    ->select(DB::raw('COUNT(DISTINCT tasks.project_id)')),
             ]);
 
         if ($search) {

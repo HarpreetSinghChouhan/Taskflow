@@ -187,10 +187,10 @@ class TaskNotifier
     private static function taskUrlForRole(Task $task, string $role): ?string
     {
         return match ($role) {
-            'admin'           => route('admin.tasks.show', $task),
-            'project_manager' => route('pm.tasks.show', $task),
-            'team_leader'     => route('tl.tasks.show', $task),
-            'employee'        => route('employee.tasks.show', $task),
+            'admin'           => route('admin.tasks.show', $task, false),
+            'project_manager' => route('pm.tasks.show', $task, false),
+            'team_leader'     => route('tl.tasks.show', $task, false),
+            'employee'        => route('employee.tasks.show', $task, false),
             default           => null,
         };
     }

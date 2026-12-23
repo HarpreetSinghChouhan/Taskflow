@@ -9,9 +9,9 @@
     </div>
 
     <div class="row">
-        <div class="col-lg-8">
+        <div class="col-lg-12">
             <x-card>
-                <form method="POST" action="{{ route('admin.projects.store') }}">
+                <form id="projectForm" method="POST" action="{{ route('admin.projects.store') }}" novalidate>
                     @csrf
 
                     @include('admin.projects._form', ['project' => null])
@@ -26,5 +26,9 @@
             </x-card>
         </div>
     </div>
+
+    <x-slot:scripts>
+        @include('admin.projects._form-scripts')
+    </x-slot:scripts>
 
 </x-layouts.dashboard>

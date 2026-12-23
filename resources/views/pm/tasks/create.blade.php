@@ -9,9 +9,9 @@
     </div>
 
     <div class="row">
-        <div class="col-lg-8">
+        <div class="col-lg-12">
             <x-card>
-                <form method="POST" action="{{ route('pm.tasks.store', $project) }}">
+                <form id="pmTaskForm" method="POST" action="{{ route('pm.tasks.store', $project) }}" novalidate>
                     @csrf
 
                     @include('pm.tasks._form', ['task' => null])
@@ -26,5 +26,9 @@
             </x-card>
         </div>
     </div>
+
+    <x-slot:scripts>
+        @include('pm.tasks._form-scripts')
+    </x-slot:scripts>
 
 </x-layouts.dashboard>  

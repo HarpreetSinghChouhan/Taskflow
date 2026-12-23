@@ -17,10 +17,15 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 
     {{-- Global Stylesheet --}}
-    <link href="{{ asset('assets/css/style.css') }}" rel="stylesheet">
+    <!-- <link href="{{ asset('/public/assets/css/style.css') }}" rel="stylesheet"> -->
+    <link href="{{ asset('/assets/css/style.css') }}" rel="stylesheet">
+
 
     {{-- Dedicated Auth Stylesheet --}}
-    <link href="{{ asset('assets/css/auth.css') }}" rel="stylesheet">
+    <!-- <link href="{{ asset('/public/assets/css/auth.css') }}" rel="stylesheet"> -->
+    <link href="{{ asset('/assets/css/auth.css') }}" rel="stylesheet">
+
+
 </head>
 <body class="auth-page">
 
@@ -79,7 +84,7 @@
                 </div>
 
                 {{-- Quick Demo Credentials Pill Box (jQuery Driven Data Attributes) --}}
-                <div class="demo-roles-wrap mt-auto">
+                <!-- <div class="demo-roles-wrap mt-auto">
                     <div class="d-flex align-items-center justify-content-between mb-2">
                         <span class="fs-11 fw-semibold text-uppercase tracking-wider" style="color: #BFDBFE;">
                             <i class="bi bi-lightning-charge-fill text-warning me-1"></i> Quick Demo Autofill
@@ -89,37 +94,37 @@
                     <div class="d-flex flex-wrap gap-2">
                         <button type="button"
                                 class="demo-role-btn"
-                                data-email="admin@baselineitdevelopment.com"
-                                data-password="password"
+                                data-email="admin@gmail.com"
+                                data-password="AdminQwerty@321"
                                 data-role="Admin">
                             <i class="bi bi-shield-shaded" style="color: #FCA5A5;"></i> Admin
                         </button>
 
                         <button type="button"
                                 class="demo-role-btn"
-                                data-email="pm@baselineitdevelopment.com"
-                                data-password="password"
+                                data-email="pm@gmail.com"
+                                data-password="PmQwerty@321"
                                 data-role="Project Manager">
                             <i class="bi bi-briefcase-fill" style="color: #93C5FD;"></i> PM
                         </button>
 
                         <button type="button"
                                 class="demo-role-btn"
-                                data-email="tl@baselineitdevelopment.com"
-                                data-password="password"
+                                data-email="tl@gmail.com"
+                                data-password="TlQwerty@321"
                                 data-role="Team Leader">
                             <i class="bi bi-diagram-3-fill" style="color: #5EEAD4;"></i> Team Lead
                         </button>
 
                         <button type="button"
                                 class="demo-role-btn"
-                                data-email="employee@baselineitdevelopment.com"
-                                data-password="password"
+                                data-email="employee@gmail.com"
+                                data-password="EmployerQwerty@321"
                                 data-role="Software Engineer">
                             <i class="bi bi-person-badge-fill" style="color: #86EFAC;"></i> Developer
                         </button>
                     </div>
-                </div>
+                </div> -->
             </div>
 
             {{-- Right Side: Login Form --}}
@@ -170,7 +175,7 @@
                 </div>
 
                 {{-- Login Form --}}
-                <form method="POST" action="{{ route('login.post') }}" id="loginForm">
+                <form method="POST" action="{{ route('login.post') }}" id="loginForm" novalidate>
                     @csrf
 
                     {{-- Email Input --}}
@@ -181,12 +186,14 @@
                                    class="form-control @error('email') is-invalid @enderror"
                                    id="email"
                                    name="email"
-                                   value="{{ old('email', 'admin@baselineitdevelopment.com') }}"
-                                   placeholder="name@baselineitdevelopment.com"
+                                   value="{{ old('email') }}"
+                                   placeholder="name@gmail.com"
                                    autocomplete="email"
-                                   required
                                    autofocus>
                             <i class="bi bi-envelope input-icon"></i>
+                        </div>
+                        <div class="invalid-feedback fs-12 mt-1 @error('email') d-block @enderror" id="emailError">
+                            @error('email'){{ $message }}@enderror
                         </div>
                     </div>
 
@@ -194,7 +201,7 @@
                     <div class="form-floating-custom mb-3">
                         <div class="d-flex align-items-center justify-content-between mb-1">
                             <label for="password" class="form-label fs-13 fw-semibold text-navy mb-0">Account Password</label>
-                            <a href="mailto:support@baselineitdevelopment.com?subject=Password%20Reset%20Request" class="fs-12 text-primary text-decoration-none">
+                            <a href="mailto:support@gmail.com?subject=Password%20Reset%20Request" class="fs-12 text-primary text-decoration-none">
                                 Forgot password?
                             </a>
                         </div>
@@ -203,14 +210,15 @@
                                    class="form-control @error('password') is-invalid @enderror"
                                    id="password"
                                    name="password"
-                                   value="password"
                                    placeholder="••••••••"
-                                   autocomplete="current-password"
-                                   required>
+                                   autocomplete="current-password">
                             <i class="bi bi-lock input-icon"></i>
                             <button type="button" class="password-toggle-btn" id="togglePasswordBtn" aria-label="Toggle password visibility">
                                 <i class="bi bi-eye" id="togglePasswordIcon"></i>
                             </button>
+                        </div>
+                        <div class="invalid-feedback fs-12 mt-1 @error('password') d-block @enderror" id="passwordError">
+                            @error('password'){{ $message }}@enderror
                         </div>
                     </div>
 
@@ -249,6 +257,9 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
     {{-- Dedicated Auth jQuery Script --}}
-    <script src="{{ asset('assets/js/auth.js') }}"></script>
+    <!-- <script src="{{ asset('/public/assets/js/auth.js') }}"></script> -->
+    <script src="{{ asset('/assets/js/auth.js') }}"></script>
+
+
 </body>
 </html>

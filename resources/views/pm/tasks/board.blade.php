@@ -130,12 +130,16 @@
 
     {{-- ── Styles & Scripts ─────────────────────────────────────────────── --}}
     <x-slot:styles>
-        <link href="{{ asset('assets/css/board.css') }}" rel="stylesheet">
+        <!-- <link href="{{ asset('/public/assets/css/board.css') }}" rel="stylesheet"> -->
+        <link href="{{ asset('/assets/css/board.css') }}" rel="stylesheet">
+
     </x-slot:styles>
 
     <x-slot:scripts>
         <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
-        <script src="{{ asset('assets/js/board.js') }}"></script>
+        <!-- <script src="{{ asset('/public/assets/js/board.js') }}"></script> -->
+        <script src="{{ asset('/assets/js/board.js') }}"></script>
+
     </x-slot:scripts>
 
 </x-layouts.dashboard>

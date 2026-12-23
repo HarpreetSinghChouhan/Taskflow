@@ -72,6 +72,7 @@
                     updateCounts();
                     refreshEmpty(evt.to);
                     refreshEmpty(evt.from);
+                    Toast.fire({ icon: 'success', title: 'Status updated.' });
                 })
                 .catch(() => {
                     // Rollback: put the card back where it came from
@@ -80,7 +81,7 @@
                     updateCounts();
                     refreshEmpty(evt.to);
                     refreshEmpty(evt.from);
-                    alert('Could not move the task. Please try again.');
+                    Toast.fire({ icon: 'error', title: 'Could not move the task. Please try again.' });
                 });
             },
         });

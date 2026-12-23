@@ -17,7 +17,7 @@
                         <div class="fw-semibold text-navy">{{ $a->task->title }}</div>
                         <div class="fs-12 text-muted">
                             Project: {{ $a->task->project?->name }} &bull; PM: {{ $a->requester?->name }}
-                            &bull; Employee: {{ $a->task->employee?->name ?? 'Not assigned' }}
+                            &bull; Employee: {{ $a->task->employee_names ?: 'Not assigned' }}
                         </div>
                     </div>
                     <span class="badge bg-warning-subtle text-warning align-self-start px-3 py-2">{{ (float) $a->requested_hours }} h requested</span>

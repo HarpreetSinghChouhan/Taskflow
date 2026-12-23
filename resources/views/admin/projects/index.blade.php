@@ -126,7 +126,9 @@
                                         <i class="bi bi-pencil-square"></i>
                                     </a>
 
-                                    <form method="POST" action="{{ route('admin.projects.destroy', $project) }}" class="d-inline" onsubmit="return confirm('Delete project {{ addslashes($project->name) }}?')">
+                                    <form method="POST" action="{{ route('admin.projects.destroy', $project) }}" class="d-inline"
+                                        data-confirm="Delete project {{ $project->name }}?"
+                                        data-confirm-button="Yes, delete" data-confirm-danger>
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" class="btn btn-sm btn-outline-danger px-2 py-1 fs-12 rounded-2" title="Delete Project">

@@ -4,11 +4,13 @@ namespace App\Http\Controllers\Employee;
 
 use App\Http\Controllers\Controller;
 use App\Models\Task;
+use App\Services\TaskNotifier;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
+use Illuminate\Http\JsonResponse;
 
 class TaskController extends Controller
 {
@@ -21,7 +23,8 @@ class TaskController extends Controller
         $statusFilter = $request->query('status');
         $search = $request->query('search');
 
-        $base = fn () => Task::where('employee_id', $me);
+        // $base = fn () => Task::where('employee_id', $me);
+        $base = fn () => Task::forEmployee($me);
 
         $query = $base()->with('project')->withSum('logs as logged_hours', 'hours');
 
@@ -54,7 +57,8 @@ class TaskController extends Controller
         return view('employee.tasks.index', compact('tasks', 'counts', 'statusFilter', 'search'));
     }
 
-    public function show(Task $task): View
+    // Data shared by the report and details pages
+    private function pageData(Task $task): array
     {
         Gate::authorize('work', $task);
 
@@ -65,56 +69,95 @@ class TaskController extends Controller
             'reviewEvents' => fn ($q) => $q->with('user')->oldest('id'),
         ]);
 
-        return view('employee.tasks.show', [
+        return [
             'task'           => $task,
             'totalHours'     => $task->logs->sum('hours'),
             'approvedHours'  => $task->approvedHours(),
             'remainingHours' => $task->remainingHours(),
-        ]);
+        ];
     }
 
-    public function updateStatus(Request $request, Task $task): RedirectResponse
+    public function show(Task $task): View  
+    {
+        return view('employee.tasks.show', $this->pageData($task));
+    }
+
+    public function report(Task $task): View
+    {
+        return view('employee.tasks.report', $this->pageData($task));
+    }
+
+    public function updateStatus(Request $request, Task $task): RedirectResponse|JsonResponse
     {
         Gate::authorize('work', $task);
 
         if (in_array($task->status, ['done', 'in_review'], true)) {
-            return back()->with('error', 'This task is under review or done, so its status cannot be changed.');
+            $message = 'This task is under review or done, so its status cannot be changed.';
+
+            return $request->expectsJson()
+                ? response()->json(['message' => $message], 422)
+                : back()->with('error', $message);
         }
 
-        $data = $request->validate([
+            $data = $request->validate([
             'status' => ['required', 'in:todo,in_progress'],
         ]);
 
+        $oldStatus = $task->status;
+
         $task->update(['status' => $data['status']]);
 
-        return back()->with('success', 'Status updated.');
-    }
+        if ($oldStatus !== $task->status) {
+            TaskNotifier::statusChanged($task, Auth::user(), $oldStatus, $task->status);
+        }
 
-    public function storeLog(Request $request, Task $task): RedirectResponse
+        return $request->expectsJson()
+            ? response()->json(['message' => 'Status updated.', 'status' => $task->status])
+            : back()->with('success', 'Status updated.');
+    }
+    
+    public function storeLog(Request $request, Task $task): JsonResponse|RedirectResponse
     {
         Gate::authorize('work', $task);
 
         if (in_array($task->status, ['done', 'in_review'], true)) {
-            return back()->with('error', 'This task is under review or done. You cannot add updates.');
+            $lockedMsg = 'This task is under review or done. You cannot add updates.';
+            return $request->expectsJson()
+                ? response()->json(['message' => $lockedMsg], 422)
+                : back()->with('error', $lockedMsg);
         }
 
         $data = $request->validate([
             'log_date' => ['required', 'date', 'before_or_equal:today'],
             'hours'    => ['required', 'numeric', 'min:0', 'max:24'],
             'note'     => ['required', 'string', 'max:2000'],
+            'page_url' => ['nullable', 'url:http,https', 'max:500'],
+        ], [
+            'page_url.url' => 'Please enter the full page link, starting with http:// or https://',
         ]);
 
         // Hours cannot go beyond what the admin approved
         $remaining = $task->remainingHours();
         if ((float) $data['hours'] > $remaining) {
-            return back()->withInput()->withErrors([
-                'hours' => $remaining > 0
-                    ? "Only {$remaining} approved hours are left on this task."
-                : 'No approved hours are left. Your project manager needs to request more hours.',
-            ]);
+            $hoursMsg = $remaining > 0
+                ? "Only {$remaining} approved hours are left on this task."
+                : 'No approved hours are left. Your project manager needs to request more hours.';
+
+            if ($request->expectsJson()) {
+                return response()->json(['errors' => ['hours' => [$hoursMsg]]], 422);
+            }
+
+            return back()->withInput()->withErrors(['hours' => $hoursMsg]);
         }
 
         $task->logs()->create($data + ['user_id' => Auth::id()]);
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'ok'      => true,
+                'message' => 'Update added.',
+            ]);
+        }
 
         return back()->with('success', 'Update added.');
     }
@@ -122,12 +165,15 @@ class TaskController extends Controller
     /**
     * Employee sends the task for review with what is left and the next tasks.
     */
-    public function submitReview(Request $request, Task $task): RedirectResponse
+    public function submitReview(Request $request, Task $task): JsonResponse|RedirectResponse
     {
         Gate::authorize('work', $task);
 
         if (in_array($task->status, ['done', 'in_review'], true)) {
-            return back()->with('error', 'This task is already under review or done.');
+            $lockedMsg = 'This task is already under review or done.';
+            return $request->expectsJson()
+                ? response()->json(['message' => $lockedMsg], 422)
+                : back()->with('error', $lockedMsg);
         }
 
         $data = $request->validate([
@@ -138,6 +184,8 @@ class TaskController extends Controller
             'next_tasks.required' => 'Please write what is left or your next tasks.',
         ]);
 
+        $oldStatus = $task->status;
+
         $task->update(['status' => 'in_review', 'review_stage' => 'tl']);
 
         $task->reviewEvents()->create([
@@ -146,7 +194,21 @@ class TaskController extends Controller
             'body'    => "Completed:\n{$data['summary']}\n\nNext tasks:\n{$data['next_tasks']}",
         ]);
 
-        return back()->with('success', 'Submitted for review. Your team leader will check it first.');
+        TaskNotifier::statusChanged($task, Auth::user(), $oldStatus, 'in_review', 'submitted for TL review');
+        $message = 'Submitted for review. Your team leader will check it first.';
+
+        if ($request->expectsJson()) {
+            session()->flash('success', $message);
+
+            return response()->json([
+                'ok'       => true,
+                'message'  => $message,
+                'redirect' => route('employee.tasks.show', $task),
+            ]);
+        }
+
+        return redirect()->route('employee.tasks.show', $task)
+            ->with('success', $message);
     }
     /**
     * Employee gives the reason when the PM asks why the task is not complete.
@@ -161,6 +223,8 @@ class TaskController extends Controller
             'body.required' => 'Please write the reason.',
         ]);
 
+        $oldStatus = $task->status;
+
         $task->update(['review_stage' => 'pm']);
 
         $task->reviewEvents()->create([
@@ -168,6 +232,8 @@ class TaskController extends Controller
             'type'    => 'employee_reason',
             'body'    => $data['body'],
         ]);
+
+        TaskNotifier::statusChanged($task, Auth::user(), $oldStatus, $task->status, 'employee replied with a reason');
 
         return back()->with('success', 'Reason sent to the project manager.');
     }

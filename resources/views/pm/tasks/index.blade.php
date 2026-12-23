@@ -109,8 +109,8 @@
                             </td>
                             <td>
                                 <span class="fs-13 text-secondary">{{ $task->assignee?->name ?? '—' }}</span>
-                                @if ($task->employee)
-                                    <small class="d-block text-muted fs-12"><i class="bi bi-arrow-return-right"></i> {{ $task->employee->name }}</small>
+                                @if ($task->employees->isNotEmpty())
+                                    <small class="d-block text-muted fs-12"><i class="bi bi-arrow-return-right"></i> {{ $task->employee_names }}</small>
                                 @endif  
                             </td>
                             <td>
@@ -142,8 +142,9 @@
                                     <a href="{{ route('pm.tasks.edit', $task) }}" class="btn btn-sm btn-outline-secondary px-2 py-1 fs-12 rounded-2" title="Edit Task">
                                         <i class="bi bi-pencil-square"></i>
                                     </a>
-
-                                    <form method="POST" action="{{ route('pm.tasks.destroy', $task) }}" class="d-inline" onsubmit="return confirm('Delete task {{ addslashes($task->title) }}?')">
+                                    <form method="POST" action="{{ route('pm.tasks.destroy', $task) }}" class="d-inline"
+                                        data-confirm="Delete task {{ $task->title }}?"
+                                        data-confirm-button="Yes, delete" data-confirm-danger>
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" class="btn btn-sm btn-outline-danger px-2 py-1 fs-12 rounded-2" title="Delete Task">
@@ -155,7 +156,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="text-center py-5">
+                            <td colspan="7" class="text-center py-5">
                                 <div class="py-4">
                                     <i class="bi bi-list-task text-muted" style="font-size: 44px;"></i>
                                     <h6 class="fw-bold text-navy mt-3 mb-1">No Tasks Found</h6>

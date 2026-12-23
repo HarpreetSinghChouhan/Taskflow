@@ -258,6 +258,22 @@ body.auth-page::before {
     outline: none;
 }
 
+.form-floating-custom .form-control.is-invalid {
+    border-color: #DC2626;
+    background-color: #FEF2F2;
+    background-image: none;
+    padding-right: 44px;
+}
+
+.form-floating-custom .form-control.is-invalid:focus {
+    border-color: #DC2626;
+    box-shadow: 0 0 0 4px rgba(220, 38, 38, 0.12);
+}
+
+.form-floating-custom .form-control.is-invalid + .input-icon {
+    color: #DC2626;
+}
+
 .form-floating-custom .input-icon {
     position: absolute;
     top: 50%;

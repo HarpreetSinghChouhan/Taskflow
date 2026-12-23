@@ -47,7 +47,8 @@
     @endif
 
     {{-- Tasks Table --}}
-    <x-card noBodyPadding="true">
+    <!-- <x-card noBodyPadding="true"> -->
+    <div data-live="tasks">
         <div class="table-responsive">
             <table class="dash-table align-middle mb-0">
                 <thead>
@@ -57,7 +58,8 @@
                         <th>Priority</th>
                         <th>Due Date</th>
                         <th>Status</th>
-                        <th style="width: 20%;">Assigned Employee</th>
+                        <th style="width: 20%;">Assigned Employees</th>
+                        <th class="text-end">Action</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -107,21 +109,42 @@
                                 @endif
                             </td>
                             <td>
-                                <form method="POST" action="{{ route('tl.tasks.assign', $task) }}">
-                                    @csrf
-                                    @method('PATCH')
-                                    <select name="employee_id" class="form-select form-select-sm" onchange="this.form.submit()" {{ $employees->isEmpty() ? 'disabled' : '' }}>
-                                        <option value="">Unassigned</option>
+                                <form method="POST" action="{{ route('tl.tasks.assign', $task) }}" data-ajax data-refresh="tasks">
+                                @csrf
+                                @method('PATCH')
+                                <div class="dropdown">
+                                    <button type="button" class="btn btn-sm btn-outline-secondary w-100 text-start text-truncate"
+                                        data-bs-toggle="dropdown" data-bs-auto-close="outside"
+                                        data-bs-popper-config='{"strategy":"fixed"}' {{ $employees->isEmpty() ? 'disabled' : '' }}>
+                                            <i class="bi bi-people me-1"></i>{{ $task->employee_names ?: 'Assign employees' }}
+                                    </button>
+                                    <div class="dropdown-menu p-2" style="min-width: 230px;">
                                         @foreach ($employees as $emp)
-                                            <option value="{{ $emp->id }}" {{ (int) $task->employee_id === $emp->id ? 'selected' : '' }}>{{ $emp->name }}</option>
+                                            <div class="form-check px-4 py-1">
+                                                <input class="form-check-input" type="checkbox" name="employee_ids[]" value="{{ $emp->id }}"
+                                                    id="t{{ $task->id }}e{{ $emp->id }}" @checked($task->employees->contains('id', $emp->id))>
+                                                <label class="form-check-label fs-13" for="t{{ $task->id }}e{{ $emp->id }}">{{ $emp->name }}</label>
+                                            </div>
                                         @endforeach
-                                    </select>
-                                </form>
+                                        <button type="submit" class="btn btn-sm btn-primary w-100 mt-2">Save</button>
+                                    </div>
+                                </div>
+                            </form>
+                        </td>
+                            <!-- <td>
+                                <span class="fs-13 {{ $task->employee ? 'text-secondary' : 'text-muted' }}">
+                                    {{ $task->employee?->name ?? 'Unassigned' }}
+                                </span>
+                            </td> -->
+                            <td class="text-end">
+                                <a href="{{ route('tl.tasks.detail', $task) }}" class="btn btn-sm btn-outline-primary">
+                                    <i class="bi bi-eye me-1"></i> Details
+                                </a>
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="text-center py-5">
+                            <td colspan="7" class="text-center py-5">
                                 <div class="py-4">
                                     <i class="bi bi-list-task text-muted" style="font-size: 44px;"></i>
                                     <h6 class="fw-bold text-navy mt-3 mb-1">No Tasks Found</h6>
@@ -137,6 +160,7 @@
         @if ($tasks->hasPages())
             <div class="p-3 border-top d-flex justify-content-center">{{ $tasks->links() }}</div>
         @endif
-    </x-card>
+    </div>
+    <!-- </x-card> -->
 
 </x-layouts.dashboard>

@@ -106,8 +106,9 @@
                             </td>
                             <td>
                                 <span class="fs-13 text-secondary">{{ $task->assignee?->name ?? '—' }}</span>
-                                @if ($task->employee)
-                                    <small class="d-block text-muted fs-12"><i class="bi bi-arrow-return-right"></i> {{ $task->employee->name }}</small>
+                                @if ($task->employees->isNotEmpty())
+                                    <small class="d-block text-muted fs-12"><i class="bi bi-arrow-return-right"></i> {{ $task->employee->names }}</
+                                    small>
                                 @endif
                             </td>
                             <td>

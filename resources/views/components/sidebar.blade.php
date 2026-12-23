@@ -10,6 +10,7 @@
         'employee'        => ['label' => 'Software Engineer', 'dot' => 'role-employee', 'icon' => 'bi-person-badge-fill'],
     ];
     $currentRoleMeta = $roleLabels[$role] ?? $roleLabels['employee'];
+    $unreadMsgs = \App\Models\Message::where('receiver_id', $user->id)->whereNull('read_at')->count();
 @endphp
 
 <aside class="dash-sidebar" id="dashSidebar">
@@ -44,6 +45,19 @@
                     <span>Admin Dashboard</span>
                 </div>
             </a>
+            <a href="{{ route('messages.index') }}"
+                class="sidebar-link {{ request()->routeIs('messages.*') ? 'active' : '' }}">
+
+                    <div class="link-left">
+                        <i class="bi bi-chat-dots"></i>
+                        <span>Messages</span>
+                    </div>
+
+    <span class="sidebar-badge" data-sidebar-unread-messages style="background:#dc2626;" {{ $unreadMsgs > 0 ? '' : 'hidden' }}>
+        {{ $unreadMsgs }}
+    </span>
+
+</a>
 
             <div class="nav-section-title">Team Management</div>
 
@@ -105,28 +119,28 @@
                 <span class="sidebar-badge" style="background:#059669;">{{ \App\Models\Task::awaitingAdmin()->count() }}</span>
             </a>
 
-            <a href="javascript:void(0)" class="sidebar-link">
+            <!-- <a href="javascript:void(0)" class="sidebar-link">
                 <div class="link-left">
                     <i class="bi bi-check2-square"></i>
                     <span>Master Task List</span>
                 </div>
-            </a>
+            </a> -->
 
-            <a href="javascript:void(0)" class="sidebar-link">
+            <!-- <a href="javascript:void(0)" class="sidebar-link">
                 <div class="link-left">
                     <i class="bi bi-bar-chart-line-fill"></i>
                     <span>Reports &amp; Analytics</span>
                 </div>
-            </a>
+            </a> -->
 
-            <div class="nav-section-title">System</div>
+            <!-- <div class="nav-section-title">System</div>
 
             <a href="javascript:void(0)" class="sidebar-link">
                 <div class="link-left">
                     <i class="bi bi-sliders"></i>
                     <span>Workspace Settings</span>
                 </div>
-            </a>
+            </a> -->
 
         @elseif ($role === 'project_manager')
             {{--  PM Nav --}}
@@ -170,11 +184,18 @@
                 <span class="sidebar-badge">{{ $user->reports()->where('role', 'team_leader')->count() }}</span>
             </a>
 
-            <a href="javascript:void(0)" class="sidebar-link">
+            <!-- <a href="javascript:void(0)" class="sidebar-link">
                 <div class="link-left">
                     <i class="bi bi-file-earmark-bar-graph"></i>
                     <span>Sprint Reports</span>
                 </div>
+            </a> -->
+            <a href="{{ route('messages.index') }}" class="sidebar-link {{ request()->routeIs('messages.*') ? 'active' : '' }}">
+                <div class="link-left">
+                    <i class="bi bi-chat-dots"></i>
+                    <span>Messages</span>
+                </div>
+                <span class="sidebar-badge" data-sidebar-unread-messages style="background:#dc2626;" {{ $unreadMsgs > 0 ? '' : 'hidden' }}>{{ $unreadMsgs }}</span>
             </a>
 
         @elseif ($role === 'team_leader')
@@ -204,7 +225,7 @@
                 <span class="sidebar-badge">{{ $user->assignedTasks()->count() }}</span>
             </a>
 
-            <a href="javascript:void(0)" class="sidebar-link">
+            <!-- <a href="javascript:void(0)" class="sidebar-link">
                 <div class="link-left">
                     <i class="bi bi-patch-check"></i>
                     <span>Code Review Board</span>
@@ -217,6 +238,13 @@
                     <i class="bi bi-folder2-open"></i>
                     <span>Assigned Projects</span>
                 </div>
+            </a> -->
+            <a href="{{ route('messages.index') }}" class="sidebar-link {{ request()->routeIs('messages.*') ? 'active' : '' }}">
+                <div class="link-left">
+                    <i class="bi bi-chat-dots"></i>
+                    <span>Messages</span>
+                </div>
+                <span class="sidebar-badge" data-sidebar-unread-messages style="background:#dc2626;" {{ $unreadMsgs > 0 ? '' : 'hidden' }}>{{ $unreadMsgs }}</span>
             </a>
 
         @else
@@ -235,7 +263,7 @@
                         <i class="bi bi-check2-circle"></i>
                         <span>My Assigned Tasks</span>
                     </div>
-                    <span class="sidebar-badge">{{ $user->employeeTasks()->count() }} Total</span>
+                    <span class="sidebar-badge">{{ $user->employeeTasks()->count() }}</span>
                 </a>
 
                 <a href="{{ route('employee.tasks.index', ['status' => 'in_progress']) }}" class="sidebar-link {{ request()->query('status') === 'in_progress' ? 'active' : '' }}">
@@ -271,6 +299,13 @@
                         <i class="bi bi-people"></i>
                         <span>My Team</span>
                     </div>
+                </a>
+                <a href="{{ route('messages.index') }}" class="sidebar-link {{ request()->routeIs('messages.*') ? 'active' : '' }}">
+                    <div class="link-left">
+                        <i class="bi bi-chat-dots"></i>
+                        <span>Messages</span>
+                    </div>
+                    <span class="sidebar-badge" data-sidebar-unread-messages style="background:#dc2626;" {{ $unreadMsgs > 0 ? '' : 'hidden' }}>{{ $unreadMsgs }}</span>
                 </a>
             @endif
 

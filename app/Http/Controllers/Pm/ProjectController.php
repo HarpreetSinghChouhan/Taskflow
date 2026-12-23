@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Pm;
 
 use App\Http\Controllers\Controller;
 use App\Models\Project;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -54,7 +55,7 @@ class ProjectController extends Controller
         return view('pm.projects.edit', compact('project'));
     }
 
-    public function update(Request $request, Project $project): RedirectResponse
+    public function update(Request $request, Project $project): JsonResponse|RedirectResponse
     {
         Gate::authorize('update', $project);
 
@@ -70,9 +71,20 @@ class ProjectController extends Controller
         ]);
 
         $project->update($data);
+        $message = "Project '{$project->name}' updated successfully.";
+
+        if ($request->expectsJson()) {
+            session()->flash('success', $message);
+
+            return response()->json([
+                'ok'       => true,
+                'message'  => $message,
+                'redirect' => route('pm.projects.index'),
+            ]);
+        }
 
         return redirect()
             ->route('pm.projects.index')
-            ->with('success', "Project '{$project->name}' updated successfully.");
+            ->with('success', $message);
     }
 }

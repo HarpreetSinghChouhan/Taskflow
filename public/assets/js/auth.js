@@ -10,6 +10,8 @@ $(document).ready(function () {
     const $loginForm        = $('#loginForm');
     const $emailInput       = $('#email');
     const $passwordInput    = $('#password');
+    const $emailError       = $('#emailError');
+    const $passwordError    = $('#passwordError');
     const $toggleBtn        = $('#togglePasswordBtn');
     const $toggleIcon       = $('#togglePasswordIcon');
     const $submitBtn        = $('#submitBtn');
@@ -18,6 +20,74 @@ $(document).ready(function () {
     const $btnSpinner       = $('#btnSpinner');
     const $autofillToast    = $('#autofillToast');
     const $autofillRoleName = $('#autofillRoleName');
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+    // ── Validation Helpers ──
+    function setFieldError($input, $errorEl, message) {
+        $input.addClass('is-invalid');
+        $errorEl.text(message).addClass('d-block');
+    }
+
+    function clearFieldError($input, $errorEl) {
+        $input.removeClass('is-invalid');
+        $errorEl.text('').removeClass('d-block');
+    }
+
+    function validateEmail() {
+        const value = $.trim($emailInput.val());
+
+        if (value === '') {
+            setFieldError($emailInput, $emailError, 'Please enter your registered corporate email.');
+            return false;
+        }
+
+        if (!emailRegex.test(value)) {
+            setFieldError($emailInput, $emailError, 'Please provide a valid corporate email address.');
+            return false;
+        }
+
+        clearFieldError($emailInput, $emailError);
+        return true;
+    }
+
+    function validatePassword() {
+        const value = $passwordInput.val();
+
+        if (value === '') {
+            setFieldError($passwordInput, $passwordError, 'Please enter your password.');
+            return false;
+        }
+
+        if (value.length < 6) {
+            setFieldError($passwordInput, $passwordError, 'Password must be at least 6 characters.');
+            return false;
+        }
+
+        clearFieldError($passwordInput, $passwordError);
+        return true;
+    }
+
+    // ── Live Validation Events ──
+    $emailInput.on('blur', function () {
+        validateEmail();
+    });
+
+    $emailInput.on('input', function () {
+        if ($emailInput.hasClass('is-invalid')) {
+            validateEmail();
+        }
+    });
+
+    $passwordInput.on('blur', function () {
+        validatePassword();
+    });
+
+    $passwordInput.on('input', function () {
+        if ($passwordInput.hasClass('is-invalid')) {
+            validatePassword();
+        }
+    });
 
     // ── Password Visibility Toggle ──
     $toggleBtn.on('click', function (e) {
@@ -41,9 +111,11 @@ $(document).ready(function () {
 
         if (!email || !password) return;
 
-        // Populate fields
+        // Populate fields & clear previous errors
         $emailInput.val(email);
         $passwordInput.val(password);
+        clearFieldError($emailInput, $emailError);
+        clearFieldError($passwordInput, $passwordError);
 
         // Visual flash feedback on inputs
         $emailInput.add($passwordInput)
@@ -64,8 +136,22 @@ $(document).ready(function () {
         $submitBtn.trigger('focus');
     });
 
-    // ── Form Submit Loading State ──
-    $loginForm.on('submit', function () {
+    // ── Form Submit Validation & Loading State ──
+    $loginForm.on('submit', function (e) {
+        const isEmailValid    = validateEmail();
+        const isPasswordValid = validatePassword();
+
+        if (!isEmailValid || !isPasswordValid) {
+            e.preventDefault();
+
+            if (!isEmailValid) {
+                $emailInput.trigger('focus');
+            } else {
+                $passwordInput.trigger('focus');
+            }
+            return false;
+        }
+
         $submitBtn.prop('disabled', true);
         $btnText.text('Authenticating...');
         $btnIcon.addClass('d-none');

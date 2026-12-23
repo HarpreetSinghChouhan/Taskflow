@@ -71,6 +71,7 @@
                     <tr>
                         <th style="width: 32%;">Team Leader</th>
                         <th>Designation</th>
+                        <th>Projects</th>
                         <th>Team</th>
                         <th>Tasks</th>
                         <th>Status</th>
@@ -94,7 +95,14 @@
                                     </div>
                                 </div>
                             </td>
-                            <td><span class="fs-13 text-secondary">{{ $tl->designation ?? '—' }}</span></td>
+                            <td>
+                                <span class="fs-13 text-secondary">{{ $tl->designation ?? '—' }}</span>
+                            </td>
+                            <td>
+                                <span class="fs-13 text-secondary">
+                                    {{ $tl->projects_count }}
+                                </span>
+                            </td>
                             <td>
                                 <button type="button" class="btn btn-sm btn-light fs-12 rounded-pill px-3"
                                         data-bs-toggle="collapse" data-bs-target="#team-{{ $tl->id }}"
@@ -131,7 +139,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="5" class="text-center py-5">
+                            <td colspan="6" class="text-center py-5">
                                 <div class="py-4">
                                     <i class="bi bi-diagram-3 text-muted" style="font-size: 44px;"></i>
                                     <h6 class="fw-bold text-navy mt-3 mb-1">No Team Leaders Found</h6>

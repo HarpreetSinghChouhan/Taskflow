@@ -1,141 +1,205 @@
 <x-layouts.dashboard title="Team Leader Dashboard">
 
-    {{-- Header Banner --}}
+    @php
+        $priorityMeta = [
+            'low'    => ['Low',    '#f1f5f9', '#475569'],
+            'medium' => ['Medium', '#eff6ff', '#2563eb'],
+            'high'   => ['High',   '#fff7ed', '#c2410c'],
+            'urgent' => ['Urgent', '#fef2f2', '#b91c1c'],
+        ];
+        $statusMeta = [
+            'todo'        => ['Pending',     '#f1f5f9', '#475569'],
+            'in_progress' => ['In Progress', '#eff6ff', '#2563eb'],
+            'in_review'   => ['In Review',   '#fffbeb', '#b45309'],
+            'done'        => ['Done',        '#ecfdf5', '#047857'],
+        ];
+        $stageText = ['tl' => 'Needs your review', 'pm' => 'With the PM', 'employee' => 'Reply needed'];
+        $plural = fn ($n, $word) => $n . ' ' . \Illuminate\Support\Str::plural($word, $n);
+    @endphp
+
+    {{-- Header --}}
     <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3 mb-4">
         <div>
             <h3 class="fw-bold text-navy mb-1" style="font-size: 22px; letter-spacing: -0.4px;">
-                Engineering Team Lead Hub
+                Team Lead Hub
             </h3>
             <p class="text-muted fs-13 mb-0">
-                Lead Engineer: <strong>{{ Auth::user()->name }}</strong> &bull; Managing 8 Core Software Engineers
+                Team Leader: <strong>{{ Auth::user()->name }}</strong> &bull; Managing {{ $plural($engineers->count(), 'employee') }}
             </p>
         </div>
         <div class="d-flex flex-wrap gap-2">
-            <button type="button" class="btn btn-sm btn-outline-secondary rounded-3 px-3 py-2 fs-13">
-                <i class="bi bi-people me-1"></i> Standup Notes
-            </button>
-            <button type="button" class="btn btn-sm btn-primary rounded-3 px-3 py-2 fs-13" style="background: var(--dash-brand); border: none;">
-                <i class="bi bi-plus-circle me-1"></i> Assign Task to Team
-            </button>
+            <a href="{{ route('tl.team.index') }}" class="btn btn-sm btn-outline-secondary rounded-3 px-3 py-2 fs-13">
+                <i class="bi bi-people me-1"></i> My Sub-Team
+            </a>
+            <a href="{{ route('tl.tasks.index') }}" class="btn btn-sm btn-primary rounded-3 px-3 py-2 fs-13" style="background: var(--dash-brand); border: none;">
+                <i class="bi bi-list-task me-1"></i> Team Tasks
+            </a>
         </div>
     </div>
 
-    {{-- 4 TL KPI Cards --}}
+    {{-- Live KPI cards --}}
     <div class="row g-3 mb-4">
         <div class="col-sm-6 col-lg-3">
-            <x-stat-card label="Assigned Engineers" value="8" icon="bi-people-fill" color="teal" footer="100% active &bull; 0 on leave" />
+            <x-stat-card label="My Employees" :value="$engineers->count()" icon="bi-people-fill" color="teal"
+                :footer="$activeCount . ' active • ' . $inactiveCount . ' inactive'" />
         </div>
         <div class="col-sm-6 col-lg-3">
-            <x-stat-card label="Sub-Team Active Tasks" value="18" icon="bi-list-task" color="primary" footer="Sprint 14 backlog in progress" />
+            <x-stat-card label="Open Tasks" :value="$openTasks" icon="bi-list-task" color="primary"
+                :footer="$unassignedTotal . ' not given to an employee yet'" />
         </div>
         <div class="col-sm-6 col-lg-3">
-            <x-stat-card label="Code Reviews Awaiting TL" value="3" icon="bi-patch-check" color="warning" valueClass="text-warning" footer="PRs waiting &bull; merge readiness" />
+            <x-stat-card label="Reviews Awaiting You" :value="$awaitingTotal" icon="bi-patch-check" color="warning" valueClass="text-warning"
+                footer="Submitted by employees, needs your check" />
         </div>
         <div class="col-sm-6 col-lg-3">
-            <x-stat-card label="Sprint Tasks Completed" value="28" icon="bi-check2-circle" color="success" valueClass="text-success" footer="On target for Friday release" />
+            <x-stat-card label="Completed Tasks" :value="$doneTasks" icon="bi-check2-circle" color="success" valueClass="text-success"
+                :footer="'Of ' . $totalTasks . ' tasks • ' . $overdueTasks . ' overdue'" />
         </div>
     </div>
 
-    {{-- Code Reviews & Pull Requests Waiting for Team Leader --}}
-    <x-card title="Team Code Review &amp; Deliverables Board" icon="bi-code-slash" badge="Sprint 14 Queue" class="mb-4" noBodyPadding="true">
+    {{-- Reviews waiting for the team leader --}}
+    <x-card title="Reviews Waiting for You" icon="bi-clipboard-check" badge="{{ $awaitingTotal }} Pending" class="mb-4" noBodyPadding="true">
         <div class="table-responsive">
-            <table class="dash-table">
+            <table class="dash-table align-middle mb-0">
                 <thead>
                     <tr>
-                        <th>Module / Commit Task</th>
-                        <th>Developer</th>
-                        <th>Branch / PR</th>
-                        <th>Status</th>
-                        <th class="text-end">Actions</th>
+                        <th style="width: 30%;">Task</th>
+                        <th>Project</th>
+                        <th>Employee</th>
+                        <th>Priority</th>
+                        <th>Submitted</th>
+                        <th class="text-end">Action</th>
                     </tr>
                 </thead>
                 <tbody>
-                    <tr>
-                        <td>
-                            <div class="fw-semibold text-navy">MySQL Query Optimization &amp; Index Mapping</div>
-                            <small class="text-muted">Baseline ERP &bull; 8 queries rewritten (3x speedup)</small>
-                        </td>
-                        <td>Rohan Verma</td>
-                        <td><code>feature/db-indices</code></td>
-                        <td><x-badge status="in_review" text="Ready for TL" /></td>
-                        <td class="text-end">
-                            <button type="button" class="btn btn-sm btn-success rounded-2 px-2 py-1 fs-12">
-                                <i class="bi bi-check2-all"></i> Approve Code
-                            </button>
-                            <button type="button" class="btn btn-sm btn-outline-secondary rounded-2 px-2 py-1 fs-12 ms-1">
-                                <i class="bi bi-chat-left-text"></i> Comment
-                            </button>
-                        </td>
-                    </tr>
-                    <tr>
-                        <td>
-                            <div class="fw-semibold text-navy">Export Task Reports to XLSX with Maatwebsite</div>
-                            <small class="text-muted">TaskFlow Core &bull; Unit tests added</small>
-                        </td>
-                        <td>Kavita Patel</td>
-                        <td><code>feature/excel-export</code></td>
-                        <td><x-badge status="in_review" text="Ready for TL" /></td>
-                        <td class="text-end">
-                            <button type="button" class="btn btn-sm btn-success rounded-2 px-2 py-1 fs-12">
-                                <i class="bi bi-check2-all"></i> Approve Code
-                            </button>
-                            <button type="button" class="btn btn-sm btn-outline-secondary rounded-2 px-2 py-1 fs-12 ms-1">
-                                <i class="bi bi-chat-left-text"></i> Comment
-                            </button>
-                        </td>
-                    </tr>
+                    @forelse ($awaiting as $task)
+                        @php
+                            $submitted = $task->reviewEvents->first();
+                            [$pLabel, $pBg, $pColor] = $priorityMeta[$task->priority] ?? $priorityMeta['medium'];
+                        @endphp
+                        <tr>
+                            <td>
+                                <a href="{{ route('tl.tasks.show', $task) }}" class="fw-semibold text-navy text-decoration-none">{{ $task->title }}</a>
+                                <small class="text-muted d-block">
+                                    <i class="bi bi-clock-history me-1"></i>{{ (float) $task->logged_hours }} h logged / {{ $task->approvedHours() }} h approved
+                                </small>
+                            </td>
+                            <td class="fs-13">{{ $task->project?->name }}</td>
+                            <td class="fs-13">{{ $task->employee?->name ?? '—' }}</td>
+                            <td><span class="badge rounded-pill" style="background: {{ $pBg }}; color: {{ $pColor }};">{{ $pLabel }}</span></td>
+                            <td class="fs-12 text-muted">{{ $submitted?->created_at->diffForHumans() ?? '—' }}</td>
+                            <td class="text-end">
+                                <a href="{{ route('tl.tasks.show', $task) }}" class="btn btn-sm btn-primary rounded-2 px-3 py-1 fs-12" style="background: var(--dash-brand); border: none;">
+                                    <i class="bi bi-clipboard-check me-1"></i> Review
+                                </a>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="6" class="text-center text-muted fs-13 py-4">Nothing is waiting for your review.</td></tr>
+                    @endforelse
                 </tbody>
             </table>
         </div>
+
+        @if ($awaitingTotal > $awaiting->count())
+            <div class="px-3 py-2 border-top fs-12 text-end">
+                <a href="{{ route('tl.tasks.index', ['status' => 'in_review']) }}" class="text-decoration-none fw-semibold">View all reviews &rarr;</a>
+            </div>
+        @endif
     </x-card>
 
-    {{-- Sub-Team Developers Status Table --}}
-    <x-card title="Sub-Team Live Sprints (8 Developers)" icon="bi-people" badge="Daily Sprints" class="mb-0" noBodyPadding="true">
-        <div class="table-responsive">
-            <table class="dash-table">
-                <thead>
-                    <tr>
-                        <th>Engineer</th>
-                        <th>Current Task</th>
-                        <th>Project</th>
-                        <th>Priority</th>
-                        <th>Today's Status</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td>
-                            <div class="fw-semibold text-navy">Rohan Verma</div>
-                            <small class="text-muted">Software Engineer (Backend)</small>
-                        </td>
-                        <td>MySQL Query Optimization</td>
-                        <td>Baseline ERP Platform</td>
-                        <td><span class="priority-high">High</span></td>
-                        <td><x-badge status="in_review" text="Review Submitted" /></td>
-                    </tr>
-                    <tr>
-                        <td>
-                            <div class="fw-semibold text-navy">Kavita Patel</div>
-                            <small class="text-muted">Software Engineer (Full-Stack)</small>
-                        </td>
-                        <td>Export Task Reports to XLSX</td>
-                        <td>TaskFlow Core</td>
-                        <td><span class="priority-medium">Medium</span></td>
-                        <td><x-badge status="in_progress" /></td>
-                    </tr>
-                    <tr>
-                        <td>
-                            <div class="fw-semibold text-navy">Amitabh Roy</div>
-                            <small class="text-muted">Frontend Engineer</small>
-                        </td>
-                        <td>Chart.js Live Analytics Widgets</td>
-                        <td>Logistics GPS App</td>
-                        <td><span class="priority-low">Normal</span></td>
-                        <td><x-badge status="active" /></td>
-                    </tr>
-                </tbody>
-            </table>
+    <div class="row g-4">
+        {{-- Sub-team --}}
+        <div class="col-lg-8">
+            <x-card title="Sub-Team Live Status" icon="bi-people" badge="{{ $plural($engineers->count(), 'employee') }}" class="mb-0 h-100" noBodyPadding="true">
+                <div class="table-responsive">
+                    <table class="dash-table align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Employee</th>
+                                <th>Current Task</th>
+                                <th>Priority</th>
+                                <th>Status</th>
+                                <th>Open</th>
+                                <th>Today</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @forelse ($engineers as $emp)
+                                @php
+                                    $current = $emp->employeeTasks->first();
+                                    if ($current) {
+                                        [$pLabel, $pBg, $pColor] = $priorityMeta[$current->priority] ?? $priorityMeta['medium'];
+                                        [$sLabel, $sBg, $sColor] = $statusMeta[$current->status] ?? $statusMeta['todo'];
+                                    }
+                                @endphp
+                                <tr>
+                                    <td>
+                                        <div class="fw-semibold text-navy fs-13">
+                                            {{ $emp->name }}
+                                            @if ($emp->status !== 'active')
+                                                <span class="badge bg-danger-subtle text-danger fs-11 ms-1">Inactive</span>
+                                            @endif
+                                        </div>
+                                        <small class="text-muted fs-12">{{ $emp->designation ?? '—' }}</small>
+                                    </td>
+                                    <td>
+                                        @if ($current)
+                                            <a href="{{ route('tl.tasks.show', $current) }}" class="fs-13 text-navy text-decoration-none fw-semibold">{{ \Illuminate\Support\Str::limit($current->title, 38) }}</a>
+                                            <small class="text-muted d-block fs-12">{{ $current->project?->name }}</small>
+                                        @else
+                                            <span class="text-muted fs-13">No open task</span>
+                                        @endif
+                                    </td>
+                                    <td>
+                                        @if ($current)
+                                            <span class="badge rounded-pill" style="background: {{ $pBg }}; color: {{ $pColor }};">{{ $pLabel }}</span>
+                                        @else — @endif
+                                    </td>
+                                    <td>
+                                        @if ($current)
+                                            <span class="badge rounded-pill" style="background: {{ $sBg }}; color: {{ $sColor }};">{{ $sLabel }}</span>
+                                            @if ($current->status === 'in_review' && $current->review_stage)
+                                                <small class="d-block text-muted fs-11">{{ $stageText[$current->review_stage] ?? '' }}</small>
+                                            @endif
+                                        @else — @endif
+                                    </td>
+                                    <td class="fs-13">{{ $emp->open_count }}</td>
+                                    <td class="fs-13 fw-semibold">{{ (float) $emp->hours_today }} h</td>
+                                </tr>
+                            @empty
+                                <tr><td colspan="6" class="text-center text-muted fs-13 py-4">No employee reports to you yet.</td></tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </x-card>
         </div>
-    </x-card>
+
+        {{-- Waiting to be given to an employee --}}
+        <div class="col-lg-4">
+            <x-card title="Waiting to be Assigned" icon="bi-inbox-fill" badge="{{ $unassignedTotal }}" class="mb-0 h-100">
+                @forelse ($unassigned as $task)
+                    @php [$pLabel, $pBg, $pColor] = $priorityMeta[$task->priority] ?? $priorityMeta['medium']; @endphp
+                    <div class="py-2 {{ ! $loop->last ? 'border-bottom' : '' }}">
+                        <div class="d-flex justify-content-between align-items-start gap-2">
+                            <a href="{{ route('tl.tasks.show', $task) }}" class="fs-13 fw-semibold text-navy text-decoration-none">{{ \Illuminate\Support\Str::limit($task->title, 34) }}</a>
+                            <span class="badge rounded-pill" style="background: {{ $pBg }}; color: {{ $pColor }};">{{ $pLabel }}</span>
+                        </div>
+                        <small class="text-muted fs-12">
+                            {{ $task->project?->name }}
+                            @if ($task->due_date) &bull; due {{ $task->due_date->format('M d') }} @endif
+                        </small>
+                    </div>
+                @empty
+                    <p class="text-muted fs-13 mb-0">Every open task is given to an employee.</p>
+                @endforelse
+
+                @if ($unassignedTotal > 0)
+                    <a href="{{ route('tl.tasks.index') }}" class="btn btn-sm btn-outline-primary w-100 mt-3">Assign in Team Tasks</a>
+                @endif
+            </x-card>
+        </div>
+    </div>
 
 </x-layouts.dashboard>

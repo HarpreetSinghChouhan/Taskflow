@@ -40,6 +40,44 @@ class Task extends Model
     {
         return $this->belongsTo(User::class, 'assigned_to')->withTrashed();
     }
+    // Keep the assignees list in step with the main employee column
+protected static function booted(): void
+{
+    static::saved(function (Task $task) {
+        if ($task->employee_id && ($task->wasRecentlyCreated || $task->wasChanged('employee_id'))) {
+            $task->employees()->syncWithoutDetaching([$task->employee_id]);
+        }
+    });
+}
+
+// Every employee working on this task
+public function employees()
+{
+    return $this->belongsToMany(User::class, 'task_employee', 'task_id', 'user_id')
+        ->withTimestamps()
+        ->withTrashed();
+}
+
+// Tasks that an employee works on
+public function scopeForEmployee($query, int $userId)
+{
+    return $query->where(fn ($w) => $w
+        ->where('tasks.employee_id', $userId)
+        ->orWhereHas('employees', fn ($e) => $e->where('users.id', $userId)));
+}
+
+public function isAssignedTo(User $user): bool
+{
+    return $this->employee_id === $user->id
+        || $this->employees()->where('users.id', $user->id)->exists();
+}
+
+// Names of all assigned employees, for lists
+public function getEmployeeNamesAttribute(): string
+{
+    return $this->employees->pluck('name')->join(', ');
+}
+
     // The employee the team leader gave this task to
     public function employee()
     {

@@ -36,7 +36,7 @@ class TeamController extends Controller
                 ->get();
 
             $teamTasks = Task::where('assigned_to', $leader->id)
-                ->with(['project', 'employee'])
+                ->with(['project', 'employees'])
                 ->orderByRaw("CASE priority WHEN 'urgent' THEN 1 WHEN 'high' THEN 2 WHEN 'medium' THEN 3 ELSE 4 END")
                 ->orderBy('id')
                 ->paginate(10);

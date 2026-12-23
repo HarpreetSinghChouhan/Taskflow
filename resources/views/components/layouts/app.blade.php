@@ -19,8 +19,10 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 
     {{-- Custom Stylesheet --}}
-    <link href="{{ asset('assets/css/style.css') }}" rel="stylesheet">
-
+    <!-- <link href="{{ asset('/public/assets/css/style.css') }}" rel="stylesheet"> -->
+    <link href="{{ asset('/assets/css/style.css') }}" rel="stylesheet">
+    
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     {{ $styles ?? '' }}
 </head>
 <body>
@@ -46,7 +48,9 @@
 
     {{-- Bootstrap 5 JS Bundle --}}
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="{{ asset('assets/js/main.js') }}"></script>
+    <!-- <script src="{{ asset('/public/assets/js/main.js') }}"></script> -->
+    <script src="{{ asset('/assets/js/main.js') }}"></script>
+
 
     {{ $scripts ?? '' }}
 </body>

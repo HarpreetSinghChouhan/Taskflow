@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Task;
+use App\Services\TaskNotifier;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -19,13 +20,13 @@ class ConfirmationController extends Controller
         $events = fn ($q) => $q->with('user')->oldest('id');
 
         $pending = Task::awaitingAdmin()
-            ->with(['project.manager', 'assignee', 'employee', 'reviewEvents' => $events])
+            ->with(['project.manager', 'assignee', 'employees', 'reviewEvents' => $events])
             ->withSum('logs as logged_hours', 'hours')
             ->latest('updated_at')
             ->get();
 
         $confirmed = Task::whereHas('reviewEvents', fn ($q) => $q->where('type', 'admin_confirmed'))
-            ->with(['project', 'employee', 'reviewEvents' => $events])
+            ->with(['project', 'employees', 'reviewEvents' => $events])
             ->withSum('logs as logged_hours', 'hours')
             ->latest('updated_at')
             ->limit(20)
@@ -52,6 +53,8 @@ class ConfirmationController extends Controller
             'type'    => 'admin_confirmed',
             'body'    => $data['note'] ?? null,
         ]);
+
+        TaskNotifier::statusChanged($task, Auth::user(), 'done', 'done', 'confirmed as completed by Admin');
 
         return back()->with('success', "Task '{$task->title}' confirmed.");
     }

@@ -12,6 +12,7 @@ class TaskLog extends Model
         'log_date',
         'hours',
         'note',
+        'page_url',
     ];
 
     protected function casts(): array

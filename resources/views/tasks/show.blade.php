@@ -20,6 +20,22 @@
         </a>
         <h3 class="fw-bold text-navy mb-1" style="font-size: 22px; letter-spacing: -0.4px;">{{ $task->title }}</h3>
         <p class="text-muted fs-13 mb-0">Project: {{ $task->project?->name ?? '—' }}</p>
+        @if (auth()->user()->isAdmin())
+            <div class="d-flex gap-2 mt-2">
+                <a href="{{ route('admin.tasks.edit', $task) }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-pencil-square me-1"></i>Edit Task</a>
+                    <form method="POST" action="{{ route('admin.tasks.destroy', $task) }}"
+                          data-confirm="Delete task {{ $task->title }}?" data-confirm-button="Yes, delete" data-confirm-danger>
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash me-1"></i>Delete</button>
+                    </form>
+            </div>
+        @endif
+        @if (auth()->user()->isTeamLeader() && auth()->user()->manager)
+            <a href="{{ route('messages.show', ['user' => auth()->user()->manager, 'task' => $task->id]) }}" class="btn btn-sm btn-outline-primary mt-2">
+                <i class="bi bi-chat-dots me-1"></i>Ask Project Manager about this task
+            </a>
+        @endif
     </div>
 
     <div class="row g-4">
@@ -72,19 +88,21 @@
                     <p class="text-muted fs-12 mb-0 mt-2">You can ask for more hours once no request is pending and the approved hours are fully used.</p>
                 @endif
             @endcan
+            @if (auth()->user()->isAdmin() && $task->status !== 'done')
+                @if ($task->canRequestHours())
+                <form method="POST" action="{{ route('admin.tasks.hours', $task) }}" class="row g-2 mt-2">
+                    @csrf
+                   <div class="col-md-3"><input type="number" name="hours" step="0.25" min="0.25" max="40" class="form-control form-control-sm" placeholder="Hours (max 40)" required></div>
+                    <div class="col-md-6"><input type="text" name="note" class="form-control form-control-sm" placeholder="Note (optional)"></div>
+                    <div class="col-md-3"><button type="submit" class="btn btn-sm btn-primary w-100">Add Hours</button></div>
+                </form>
+                    @else
+                    <p class="text-muted fs-12 mb-0 mt-2">More hours can be added when no request is pending and the approved hours are fully used.</p>
+                @endif
+            @endif
             </x-card>
             <x-card title="Progress Updates ({{ $task->logs->count() }})" icon="bi-clock-history">
-                @forelse ($task->logs as $log)
-                    <div class="d-flex gap-3 py-3 {{ ! $loop->last ? 'border-bottom' : '' }}">
-                        <span class="badge bg-primary-subtle text-primary align-self-start px-2 py-2">{{ $hoursText($log->hours) }} h</span>
-                        <div>
-                            <div class="fs-12 text-muted">{{ $log->log_date->format('M d, Y') }} &bull; {{ $log->user?->name }}</div>
-                            <div class="fs-13 text-navy" style="white-space: pre-line;">{{ $log->note }}</div>
-                        </div>
-                    </div>
-                @empty
-                    <p class="text-muted fs-13 mb-0">No progress updates yet.</p>
-                @endforelse
+                @include('tasks._updates', ['logs' => $task->logs])
             </x-card>
             {{-- Review timeline --}}
             @can('reviewAsLeader', $task)
@@ -124,9 +142,7 @@
                         </div>
                         <div class="d-flex flex-wrap gap-2">
                             <button type="submit" name="decision" value="complete" class="btn btn-success px-4"
-                                onclick="return confirm('Mark this task complete and confirm to the admin?')">
-                                <i class="bi bi-patch-check me-1"></i> Complete and confirm to admin
-                            </button>
+                                 data-confirm="Mark this task complete and confirm to the admin?" data-confirm-button="Yes, complete">
                             <button type="submit" name="decision" value="question" class="btn btn-outline-warning px-4">
                                 <i class="bi bi-question-circle me-1"></i> Ask why it is not complete
                             </button>
@@ -161,7 +177,7 @@
                     </li>
                     <li class="list-group-item d-flex justify-content-between px-0">
                         <span class="text-muted">Employee</span>
-                        <span>{{ $task->employee?->name ?? 'Not assigned yet' }}</span>
+                        <span>{{ $task->employee_names ?: 'Not assigned yet' }}</span>
                     </li>
                     <li class="list-group-item d-flex justify-content-between px-0">
                         <span class="text-muted">Project manager</span>
@@ -170,12 +186,13 @@
                     <li class="list-group-item d-flex justify-content-between px-0">
                         <span class="text-muted">Total hours</span>
                         <span class="fw-semibold">{{ $hoursText($totalHours) }} h</span>
-                    </li>
+                    </li>   
                 </ul>
                 @if ($task->description)
                     <div class="mt-3 fs-13 text-secondary" style="white-space: pre-line;">{{ $task->description }}</div>
                 @endif
             </x-card>
+            @include('tasks._assignees')
         </div>
     </div>
 

@@ -3,7 +3,7 @@
         Task Name <span class="text-danger">*</span>
     </label>
     <input type="text" class="form-control @error('title') is-invalid @enderror" id="title" name="title"
-           placeholder="e.g. Build login API" value="{{ old('title', $task->title ?? '') }}" required>
+           placeholder="e.g. Build login API" value="{{ old('title', $task->title ?? '') }}">
     @error('title')
         <div class="invalid-feedback">{{ $message }}</div>
     @enderror
@@ -23,7 +23,7 @@
         <label for="assigned_to" class="form-label fw-semibold text-navy fs-13">
             Assign To (Team Leader) <span class="text-danger">*</span>
         </label>
-        <select class="form-select @error('assigned_to') is-invalid @enderror" id="assigned_to" name="assigned_to" required>
+        <select class="form-select @error('assigned_to') is-invalid @enderror" id="assigned_to" name="assigned_to">
             <option value="">Select...</option>
             @foreach ($teamLeaders as $tl)
                 <option value="{{ $tl->id }}"
@@ -55,7 +55,7 @@
         <label for="priority" class="form-label fw-semibold text-navy fs-13">
             Priority <span class="text-danger">*</span>
         </label>
-        <select class="form-select @error('priority') is-invalid @enderror" id="priority" name="priority" required>
+        <select class="form-select @error('priority') is-invalid @enderror" id="priority" name="priority">
             @foreach (['low' => 'Low', 'medium' => 'Medium', 'high' => 'High', 'urgent' => 'Urgent'] as $value => $label)
                 <option value="{{ $value }}"
                     {{ old('priority', $task->priority ?? 'medium') === $value ? 'selected' : '' }}>
@@ -72,7 +72,7 @@
         <label for="status" class="form-label fw-semibold text-navy fs-13">
             Status <span class="text-danger">*</span>
         </label>
-        <select class="form-select @error('status') is-invalid @enderror" id="status" name="status" required>
+        <select class="form-select @error('status') is-invalid @enderror" id="status" name="status">
             @foreach (['todo' => 'Pending', 'in_progress' => 'In Progress', 'in_review' => 'In Review', 'done' => 'Done'] as $value => $label)
                 <option value="{{ $value }}"
                     {{ old('status', $task->status ?? 'todo') === $value ? 'selected' : '' }}>

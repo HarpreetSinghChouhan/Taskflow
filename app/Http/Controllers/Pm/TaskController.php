@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Pm;
 use App\Http\Controllers\Controller;
 use App\Models\Project;
 use App\Models\Task;
+use App\Services\TaskNotifier;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -29,7 +30,7 @@ class TaskController extends Controller
         // Only tasks that belong to this PM's projects
         $base = fn () => Task::whereHas('project', fn ($q) => $q->where('project_manager_id', $pmId));
 
-        $query = $base()->with(['project', 'assignee', 'employee'])->withSum('logs as logged_hours', 'hours');
+        $query = $base()->with(['project', 'assignee', 'employees'])->withSum('logs as logged_hours', 'hours');
         if ($request->query('review') === 'pm') {
             $query->where('status', 'in_review')->where('review_stage', 'pm');
         }   
@@ -49,7 +50,14 @@ class TaskController extends Controller
             $query->where('priority', $priorityFilter);
         }
 
-        $tasks = $query->latest('id')->paginate(10)->withQueryString();
+        // Priority first (urgent to low), then earliest due date, no date last
+        $tasks = $query
+                    ->orderByRaw("CASE priority WHEN 'urgent' THEN 1 WHEN 'high' THEN 2 WHEN 'medium' THEN 3 ELSE 4 END")
+                    ->orderByRaw('due_date IS NULL')
+                    ->orderBy('due_date')
+                    ->orderBy('id')
+                    ->paginate(10)
+                    ->withQueryString();
 
         $byStatus = $base()
             ->selectRaw('status, COUNT(*) as total')
@@ -106,21 +114,25 @@ class TaskController extends Controller
         'body.required_if' => 'Please write a comment when returning the task.',
         ]);
 
+        $oldStatus = $task->status;
         $body = $data['body'] ?? null;
 
         if ($data['decision'] === 'complete') {
             $task->update(['status' => 'done', 'review_stage' => null]);
             $type = 'pm_completed';
             $message = 'Task marked complete. The admin can see your confirmation.';
+            $detail = 'marked complete by PM';
         } elseif ($data['decision'] === 'question') {
             $task->update(['review_stage' => 'employee']);
             $type = 'pm_question';
             $body = $body ?: 'Why is this task not complete?';
             $message = 'Question sent. The employee will give a reason.';
+            $detail = 'PM asked for a reason';
         } else {
             $task->update(['status' => 'in_progress', 'review_stage' => null]);
             $type = 'pm_returned';
             $message = 'Task returned to the employee.';
+            $detail = 'returned to In Progress by PM';
         }
 
         $task->reviewEvents()->create([
@@ -128,6 +140,8 @@ class TaskController extends Controller
             'type'    => $type,
             'body'    => $body,
         ]);
+
+        TaskNotifier::statusChanged($task, Auth::user(), $oldStatus, $task->status, $detail);
 
         return back()->with('success', $message);
     }
@@ -170,10 +184,17 @@ class TaskController extends Controller
                 'status' => ['required', 'in:todo,in_progress,in_review,done'],
             ]);
 
+            $oldStatus = $task->status;
+
             $task->update([
                 'status'       => $data['status'],
                 'review_stage' => $data['status'] === 'in_review' ? ($task->review_stage ?? 'pm') : null,
             ]);
+
+            if ($oldStatus !== $task->status) {
+                TaskNotifier::statusChanged($task, Auth::user(), $oldStatus, $task->status);
+            }
+
             return response()->json(['ok' => true, 'status' => $task->status]);
         }
         /**
@@ -187,7 +208,7 @@ class TaskController extends Controller
             $priorityFilter = $request->query('priority');
             $search = $request->query('search');
 
-            $query = $project->tasks()->with(['assignee', 'employee'])->withSum('logs as logged_hours', 'hours');
+            $query = $project->tasks()->with(['assignee', 'employees'])->withSum('logs as logged_hours', 'hours');
             
             if ($search) {
                 $query->where('title', 'like', "%{$search}%");
@@ -201,7 +222,14 @@ class TaskController extends Controller
                 $query->where('priority', $priorityFilter);
             }
 
-            $tasks = $query->latest('id')->paginate(10)->withQueryString();
+            // $tasks = $query->latest('id')->paginate(10)->withQueryString();
+            $tasks = $query
+                    ->orderByRaw("CASE priority WHEN 'urgent' THEN 1 WHEN 'high' THEN 2 WHEN 'medium' THEN 3 ELSE 4 END")
+                    ->orderByRaw('due_date IS NULL')
+                    ->orderBy('due_date')
+                    ->orderBy('id')
+                    ->paginate(10)
+                    ->withQueryString();
             $totalHours = $project->taskLogs()->sum('hours');
             // One query for all status counts
             $byStatus = $project->tasks()
@@ -229,7 +257,7 @@ class TaskController extends Controller
         return view('pm.tasks.create', array_merge(compact('project'), $this->formData()));
     }
 
-    public function store(Request $request, Project $project): RedirectResponse
+    public function store(Request $request, Project $project): JsonResponse|RedirectResponse
     {
         Gate::authorize('create', [Task::class, $project]);
 
@@ -239,9 +267,22 @@ class TaskController extends Controller
 
         $task = Task::create($data);
 
+        TaskNotifier::created($task, Auth::user());
+        $message = "Task '{$task->title}' created successfully.";
+
+        if ($request->expectsJson()) {
+            session()->flash('success', $message);
+
+            return response()->json([
+                'ok'       => true,
+                'message'  => $message,
+                'redirect' => route('pm.tasks.index', $project),
+            ]);
+        }
+
         return redirect()
             ->route('pm.tasks.index', $project)
-            ->with('success', "Task '{$task->title}' created successfully.");
+            ->with('success', $message);
     }
 
     public function edit(Task $task): View
@@ -253,23 +294,49 @@ class TaskController extends Controller
         return view('pm.tasks.edit', array_merge(compact('task', 'project'), $this->formData()));
     }
 
-    public function update(Request $request, Task $task): RedirectResponse
+    public function update(Request $request, Task $task): JsonResponse|RedirectResponse
     {
         Gate::authorize('update', $task);
 
         $data = $this->validated($request);
         $data['review_stage'] = $data['status'] === 'in_review' ? ($task->review_stage ?? 'pm') : null;
 
+        $oldStatus = $task->status;
+        $oldAssignee = (int) $task->assigned_to;
+        $oldEmployeeIds = $task->employees()->pluck('users.id')->all();
+        $assigneeChanged = (int) $data['assigned_to'] !== $oldAssignee;
+
         // A new team leader has a different team, so clear the old employee
-        if ((int) $data['assigned_to'] !== (int) $task->assigned_to) {
+        if ($assigneeChanged) {
             $data['employee_id'] = null;
+            $task->employees()->detach();
         }
 
         $task->update($data);
 
+        if ($assigneeChanged) {
+            TaskNotifier::assigned($task, Auth::user(), array_merge([$oldAssignee], $oldEmployeeIds));
+        }
+
+        if ($oldStatus !== $task->status) {
+            TaskNotifier::statusChanged($task, Auth::user(), $oldStatus, $task->status);
+        }
+
+        $message = "Task '{$task->title}' updated successfully.";
+
+        if ($request->expectsJson()) {
+            session()->flash('success', $message);
+
+            return response()->json([
+                'ok'       => true,
+                'message'  => $message,
+                'redirect' => route('pm.tasks.index', $task->project_id),
+            ]);
+        }
+
         return redirect()
             ->route('pm.tasks.index', $task->project_id)
-            ->with('success', "Task '{$task->title}' updated successfully.");
+            ->with('success', $message);
     }
 
     public function destroy(Task $task): RedirectResponse

@@ -13,7 +13,7 @@
     $unreadNotifCount = \App\Models\AppNotification::where('user_id', $user->id)->unread()->count();
     $latestNotifications = \App\Models\AppNotification::where('user_id', $user->id)
         ->latest('id')
-        ->limit(15)
+        ->limit(4)
         ->get();
 @endphp
 
@@ -74,7 +74,7 @@
                     <button type="button" class="btn btn-sm notif-filter-btn" data-notif-filter="unread">Unread</button>
                 </div>
 
-                <div data-notif-list style="max-height: 360px; overflow-y: auto;">
+                <div data-notif-list>
                     @forelse ($latestNotifications as $n)
                         @php
                             $isUnread = $n->isUnread();
@@ -131,6 +131,12 @@
                         <i class="bi bi-check2-circle d-block mb-1 fs-4 opacity-50 text-success"></i>
                         No unread notifications.
                     </div>
+                </div>
+
+                <div class="border-top bg-light text-center py-2 px-3">
+                    <a href="{{ route('notifications.index') }}" class="text-decoration-none fw-semibold fs-12 text-primary d-inline-flex align-items-center gap-1">
+                        Read all messages <i class="bi bi-arrow-right"></i>
+                    </a>
                 </div>
             </div>
         </div>

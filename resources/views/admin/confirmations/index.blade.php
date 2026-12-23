@@ -23,7 +23,7 @@
                         <a href="{{ route('admin.tasks.show', $task) }}" class="fw-semibold text-navy text-decoration-none">{{ $task->title }}</a>
                         <div class="fs-12 text-muted">
                             Project: {{ $task->project?->name }} &bull; PM: {{ $task->project?->manager?->name }}
-                            &bull; Team leader: {{ $task->assignee?->name }} &bull; Employee: {{ $task->employee?->name ?? '—' }}
+                            &bull; Team leader: {{ $task->assignee?->name }} &bull; Employee: {{ $task->employee?->names ?? '—' }}
                         </div>
                     </div>
                     <span class="badge bg-primary-subtle text-primary align-self-start px-3 py-2">
@@ -77,7 +77,7 @@
                                 <a href="{{ route('admin.tasks.show', $task) }}" class="fw-semibold text-navy text-decoration-none">{{ $task->title }}</a>
                             </td>
                             <td class="fs-13 text-secondary">{{ $task->project?->name }}</td>
-                            <td class="fs-13 text-secondary">{{ $task->employee?->name ?? '—' }}</td>
+                            <td class="fs-13 text-secondary">{{ $task->employee_names ?: '—' }}</td>
                             <td class="fs-13">{{ $hoursText($task->logged_hours) }} h</td>
                             <td class="fs-12 text-muted">{{ $c?->created_at->format('M d, Y') }} &bull; {{ $c?->user?->name }}</td>
                         </tr>

@@ -195,6 +195,114 @@ document.addEventListener('submit', async (e) => {
         if (button) button.disabled = false;
     }
 });
+
+// Reusable jQuery inline validation + AJAX submit helper for forms
+window.TaskFlowForm = (function ($) {
+    function clearError($field) {
+        if (!$field || !$field.length) return;
+        $field.removeClass('is-invalid');
+        const $group = $field.closest('.input-group');
+        if ($group.length) {
+            $group.next('.invalid-feedback').remove();
+        } else {
+            $field.siblings('.invalid-feedback').remove();
+        }
+    }
+
+    function setError($field, message) {
+        if (!$field || !$field.length) return;
+        clearError($field);
+        $field.addClass('is-invalid');
+        const $group = $field.closest('.input-group');
+        if ($group.length) {
+            $group.after(`<div class="invalid-feedback d-block">${message}</div>`);
+        } else {
+            $field.after(`<div class="invalid-feedback d-block">${message}</div>`);
+        }
+    }
+
+    function bind($form, validateFn, options) {
+        options = options || {};
+        if (!$form || !$form.length) return;
+
+        $form.on('input change', 'input, textarea, select', function () {
+            clearError($(this));
+        });
+
+        $form.on('submit', function (e) {
+            if (e.isDefaultPrevented()) return;
+            e.preventDefault();
+
+            if (typeof validateFn === 'function' && validateFn($form) === false) {
+                return;
+            }
+
+            const $submitBtn = $form.find('button[type="submit"]').first();
+            const originalHtml = $submitBtn.html();
+            $submitBtn
+                .prop('disabled', true)
+                .html('<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span> Saving...');
+
+            $.ajax({
+                url: $form.attr('action'),
+                type: 'POST',
+                data: new FormData($form[0]),
+                processData: false,
+                contentType: false,
+                headers: {
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                success: function (res) {
+                    if (res && res.redirect) {
+                        window.location.href = res.redirect;
+                        return;
+                    }
+                    $submitBtn.prop('disabled', false).html(originalHtml);
+                    if (typeof options.onSuccess === 'function') {
+                        options.onSuccess(res, $form);
+                    } else if (res && res.message) {
+                        Toast.fire({ icon: 'success', title: res.message });
+                    }
+                },
+                error: function (xhr) {
+                    $submitBtn.prop('disabled', false).html(originalHtml);
+
+                    if (xhr.status === 422 && xhr.responseJSON && xhr.responseJSON.errors) {
+                        const errors = xhr.responseJSON.errors;
+                        let $firstField = null;
+
+                        Object.keys(errors).forEach(function (field) {
+                            let $input = $form.find(`[name="${field}"]`);
+                            if (!$input.length) {
+                                $input = $form.find(`[name="${field}[]"]`).first();
+                            }
+                            if ($input.length) {
+                                setError($input, errors[field][0]);
+                                if (!$firstField) $firstField = $input;
+                            }
+                        });
+
+                        if ($firstField) {
+                            $firstField.trigger('focus');
+                        } else {
+                            const firstMsg = Object.values(errors)[0][0];
+                            Toast.fire({ icon: 'error', title: firstMsg, timer: 5000 });
+                        }
+                        return;
+                    }
+
+                    const msg = (xhr.responseJSON && xhr.responseJSON.message)
+                        ? xhr.responseJSON.message
+                        : 'Something went wrong. Please try again.';
+                    Toast.fire({ icon: 'error', title: msg, timer: 5000 });
+                }
+            });
+        });
+    }
+
+    return { clearError, setError, bind };
+})(jQuery);
     // Real-time notifications (messages & tasks) across all dashboard pages
     @auth
     (function () {
@@ -344,8 +452,8 @@ document.addEventListener('submit', async (e) => {
             list.insertAdjacentHTML('afterbegin', renderNotificationItem({ ...item, read: false }));
 
             const items = list.querySelectorAll('.notif-item');
-            if (items.length > 15) {
-                for (let i = 15; i < items.length; i++) {
+            if (items.length > 4) {
+                for (let i = 4; i < items.length; i++) {
                     items[i].remove();
                 }
             }

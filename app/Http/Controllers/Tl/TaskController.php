@@ -4,12 +4,14 @@ namespace App\Http\Controllers\Tl;
 
 use App\Http\Controllers\Controller;
 use App\Models\Task;
+use App\Services\TaskNotifier;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Illuminate\Http\JsonResponse;
 
 class TaskController extends Controller
 {
@@ -25,7 +27,7 @@ class TaskController extends Controller
 
         $base = fn () => Task::where('assigned_to', $tl->id);
 
-        $query = $base()->with(['project', 'employee']);
+        $query = $base()->with(['project', 'employees']);
 
         if ($search) {
             $query->where('title', 'like', "%{$search}%");
@@ -73,13 +75,22 @@ class TaskController extends Controller
     /**
      * Give the task to an employee of this team (or clear it).
      */
-    public function assignEmployee(Request $request, Task $task): RedirectResponse
+    public function assignEmployee(Request $request, Task $task): RedirectResponse|JsonResponse
     {
         Gate::authorize('assignEmployee', $task);
 
+        if ($task->status === 'done') {
+            $error = 'This task is done, so its team cannot be changed.';
+
+            return $request->expectsJson()
+                ? response()->json(['message' => $error], 422)
+                : back()->with('error', $error);
+        }
+
         $data = $request->validate([
-            'employee_id' => [
-                'nullable',
+            'employee_ids'   => ['nullable', 'array'],
+            'employee_ids.*' => [
+                'integer', 'distinct',
                 Rule::exists('users', 'id')->where(
                     fn ($q) => $q->where('role', 'employee')
                         ->where('reports_to', Auth::id())
@@ -88,17 +99,32 @@ class TaskController extends Controller
                 ),
             ],
         ], [
-            'employee_id.exists' => 'Selected employee is invalid, inactive, or not in your team.',
+            'employee_ids.*.exists' => 'A selected employee is invalid, inactive, or not in your team.',
         ]);
 
-        $task->update(['employee_id' => $data['employee_id'] ?? null]);
-        $task->load('employee');
+        $ids = array_map('intval', $data['employee_ids'] ?? []);
+        $oldIds = $task->employees()->pluck('users.id')->map(fn ($id) => (int) $id)->sort()->values()->all();
+        $newIds = collect($ids)->sort()->values()->all();
 
-        $message = $task->employee
-            ? "Task '{$task->title}' assigned to {$task->employee->name}."
+        $task->employees()->sync($ids);
+        $task->update(['employee_id' => $ids[0] ?? null]);
+        $task->load('employees');
+
+        $message = $ids
+            ? "Task '{$task->title}' assigned to {$task->employee_names}."
             : "Task '{$task->title}' is now unassigned.";
 
-        return back()->with('success', $message);
+        if ($oldIds !== $newIds) {
+            $notifyMessage = $ids
+                ? Auth::user()->name . " assigned '{$task->title}' to {$task->employee_names}."
+                : Auth::user()->name . " unassigned employees from '{$task->title}'.";
+
+            TaskNotifier::assigned($task, Auth::user(), array_merge($oldIds, $newIds), $notifyMessage);
+        }
+
+        return $request->expectsJson()
+            ? response()->json(['message' => $message])
+            : back()->with('success', $message);
     }
     /**
     * Team leader approves the work (goes to PM) or returns it to the employee.
@@ -114,14 +140,18 @@ class TaskController extends Controller
             'body.required_if' => 'Please write a comment when returning the task.',
         ]);
 
+        $oldStatus = $task->status;
+
         if ($data['decision'] === 'approve') {
             $task->update(['review_stage' => 'pm']);
             $type = 'tl_approved';
             $message = 'Approved. The task now goes to the project manager.';
+            $detail = 'approved by TL and sent to PM for review';
         } else {
             $task->update(['status' => 'in_progress', 'review_stage' => null]);
             $type = 'tl_returned';
             $message = 'Task returned to the employee.';
+            $detail = 'returned to In Progress by TL';
         }
 
         $task->reviewEvents()->create([
@@ -129,6 +159,8 @@ class TaskController extends Controller
             'type'    => $type,
             'body'    => $data['body'] ?? null,
         ]);
+
+        TaskNotifier::statusChanged($task, Auth::user(), $oldStatus, $task->status, $detail);
 
         return back()->with('success', $message);
     }
@@ -153,5 +185,22 @@ class TaskController extends Controller
             'backUrl'    => route('tl.tasks.index'),
             'backLabel'  => 'Back to Team Tasks',
         ]);
+    }
+    /**
+    * Detail page: project info + AJAX employee assign.
+    */
+    public function detail(Task $task): View
+    {
+        Gate::authorize('view', $task);
+
+        $task->load(['project.manager', 'employee']);
+
+        $employees = Auth::user()->reports()
+            ->where('role', 'employee')
+            ->where('status', 'active')
+            ->orderBy('name')
+            ->get(['id', 'name', 'designation']);
+
+        return view('tl.tasks.detail', compact('task', 'employees'));
     }
 }

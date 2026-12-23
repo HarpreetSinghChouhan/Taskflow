@@ -86,7 +86,7 @@
                                 <td class="fw-semibold text-navy fs-13">{{ $task->title }}</td>
                                 <td class="fs-13 text-secondary">{{ $task->project?->name ?? '—' }}</td>
                                 <td class="fs-13 text-capitalize">{{ $task->priority }}</td>
-                                <td class="fs-13 text-secondary">{{ $task->employee?->name ?? 'Not assigned' }}</td>
+                                <td class="fs-13 text-secondary">{{ $task->employee_names ?: 'Not assigned' }}</td>
                                 <td>
                                     <span class="badge rounded-pill px-2 py-1" style="background: {{ $sBg }}; color: {{ $sColor }}; font-size: 12px;">{{ $sLabel }}</span>
                                 </td>

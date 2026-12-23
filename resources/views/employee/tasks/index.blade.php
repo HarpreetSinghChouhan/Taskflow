@@ -73,10 +73,10 @@
                         @endphp
                         <tr>
                             <td>
-                                <div class="fw-semibold text-navy text-truncate" style="font-size: 14px; max-width: 270px;">{{ $task->title }}</div>
+                                <a href="{{ route('employee.tasks.show', $task) }}" class="fw-semibold text-navy text-truncate d-block text-decoration-none" style="font-size: 14px; max-width: 270px;">{{ $task->title }}</a>
                                 @if ($task->description)
                                     <small class="text-muted d-block text-truncate fs-12" style="max-width: 270px;">{{ $task->description }}</small>
-                                @endif
+                                @endif  
                             </td>
                             <td><span class="fs-13 text-secondary">{{ $task->project?->name ?? '—' }}</span></td>
                             <td>
@@ -91,9 +91,19 @@
                             <td><span class="fs-13 text-secondary">{{ rtrim(rtrim(number_format((float) $task->logged_hours, 2), '0'), '.') ?: '0' }} h</span></td>
                             <td>
                                 <span class="badge rounded-pill px-2 py-1" style="background: {{ $sBg }}; color: {{ $sColor }}; font-size: 12px; border: 1px solid rgba(0,0,0,0.06);">{{ $sLabel }}</span>
+                                @if ($task->status === 'in_review' && $task->review_stage === 'employee')
+                                     <span class="badge bg-warning text-dark ms-1">Reply needed</span>
+                                @endif
                             </td>
                             <td class="text-end">
-                                <a href="{{ route('employee.tasks.show', $task) }}" class="btn btn-sm btn-outline-primary px-3 py-1 fs-12 rounded-2">Open</a>
+                                <div class="d-inline-flex gap-1">
+                                    <a href="{{ route('employee.tasks.report', $task) }}" class="btn btn-sm btn-outline-primary px-2 py-1 fs-12 rounded-2" title="Daily report and submit for review">
+                                        <i class="bi bi-journal-text me-1"></i>Report
+                                    </a>
+                                    <a href="{{ route('employee.tasks.show', $task) }}" class="btn btn-sm btn-outline-secondary px-2 py-1 fs-12 rounded-2" title="Task, project details and review">
+                                        <i class="bi bi-info-circle me-1"></i>Details
+                                    </a>
+                                </div>
                             </td>
                         </tr>
                     @empty

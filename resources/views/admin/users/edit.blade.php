@@ -36,7 +36,7 @@
     <div class="row">
         <div class="col-lg-8">
             <x-card>
-                <form method="POST" action="{{ route('admin.users.update', $user) }}">
+                <form id="editUserForm" method="POST" action="{{ route('admin.users.update', $user) }}" novalidate>
                     @csrf
                     @method('PUT')
 
@@ -45,7 +45,7 @@
                         <label class="form-label fw-bold text-navy fs-14 mb-2">
                             Assigned Role <span class="text-danger">*</span>
                         </label>
-                        <select class="form-select @error('role') is-invalid @enderror" id="role" name="role" required {{ $user->id === Auth::id() ? 'disabled' : '' }}>
+                        <select class="form-select @error('role') is-invalid @enderror" id="role" name="role" {{ $user->id === Auth::id() ? 'disabled' : '' }}>
                             @if ($user->role === 'admin')
                                 <option value="admin" selected>Administrator (System Owner)</option>
                             @else
@@ -75,7 +75,7 @@
                                 Full Name <span class="text-danger">*</span>
                             </label>
                             <input type="text" class="form-control @error('name') is-invalid @enderror" id="name" name="name"
-                                   value="{{ old('name', $user->name) }}" required>
+                                   value="{{ old('name', $user->name) }}">
                             @error('name')
                                 <div class="invalid-feedback">{{ $message }}</div>
                             @enderror
@@ -86,7 +86,7 @@
                                 Email Address <span class="text-danger">*</span>
                             </label>
                             <input type="email" class="form-control @error('email') is-invalid @enderror" id="email" name="email"
-                                   value="{{ old('email', $user->email) }}" required>
+                                   value="{{ old('email', $user->email) }}">
                             @error('email')
                                 <div class="invalid-feedback">{{ $message }}</div>
                             @enderror
@@ -134,7 +134,7 @@
                             <label for="status" class="form-label fw-semibold text-navy fs-13">
                                 Account Status <span class="text-danger">*</span>
                             </label>
-                            <select class="form-select @error('status') is-invalid @enderror" id="status" name="status" required {{ $user->id === Auth::id() ? 'disabled' : '' }}>
+                            <select class="form-select @error('status') is-invalid @enderror" id="status" name="status" {{ $user->id === Auth::id() ? 'disabled' : '' }}>
                                 <option value="active" {{ old('status', $user->status) === 'active' ? 'selected' : '' }}>Active</option>
                                 <option value="inactive" {{ old('status', $user->status) === 'inactive' ? 'selected' : '' }}>Inactive</option>
                             </select>
@@ -235,6 +235,7 @@
                         <span>{{ $user->created_at ? $user->created_at->format('M d, Y') : '—' }}</span>
                     </li>
                 </ul>
+                @include('admin.users._structure')
             </x-card>
         </div>
     </div>
@@ -242,7 +243,42 @@
     <x-slot:scripts>
         <script>
             $(document).ready(function() {
-                $('#togglePasswordBtn').on('click', function() {
+            // Warn before leaving the page when the form has unsaved changes
+                let dirty = false;
+                const askAlways = false;   // true = ask on every click, even without changes
+
+                $('form[action*="/admin/users/"]').on('input change', () => { dirty = true; })
+                    .on('submit', () => { dirty = false; });
+
+                window.addEventListener('beforeunload', (e) => {
+                    if (dirty) { e.preventDefault(); e.returnValue = ''; }
+                });
+
+                $(document).on('click', '.js-member-link', function (e) {
+                    if (!dirty && !askAlways) return;   // nothing changed, open normally
+
+                        e.preventDefault();
+                    const url = this.href;
+
+                Swal.fire({
+                    title: dirty ? 'Unsaved changes' : 'Open this member?',
+                    text: dirty
+                    ? 'You have unsaved changes on this page. Leave without saving?'
+                    : 'Do you want to open the edit page of this member?',
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonText: dirty ? 'Yes, leave' : 'Yes, open',
+                    cancelButtonText: 'Stay here',
+                    confirmButtonColor: '#4f46e5',
+                    reverseButtons: true,
+                    focusCancel: true,
+                }).then((result) => {
+                    if (!result.isConfirmed) return;
+                        dirty = false;                 // avoid the browser's own prompt
+                        window.location.href = url;
+                    });
+                });
+                    $('#togglePasswordBtn').on('click', function() {
                     const pwd = $('#password');
                     const icon = $('#toggleIcon');
                     if (pwd.attr('type') === 'password') {
@@ -285,6 +321,82 @@
 
                 $('#role').on('change', refreshReportsTo);
                 refreshReportsTo();
+
+                TaskFlowForm.bind($('#editUserForm'), function () {
+                    let firstInvalid = null;
+                    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+                    const $name = $('#name');
+                    const nameVal = $.trim($name.val());
+                    TaskFlowForm.clearError($name);
+                    if (!nameVal) {
+                        TaskFlowForm.setError($name, 'Full name is required.');
+                        firstInvalid = firstInvalid || $name;
+                    } else if (nameVal.length > 100) {
+                        TaskFlowForm.setError($name, 'Full name cannot exceed 100 characters.');
+                        firstInvalid = firstInvalid || $name;
+                    }
+
+                    const $email = $('#email');
+                    const emailVal = $.trim($email.val());
+                    TaskFlowForm.clearError($email);
+                    if (!emailVal) {
+                        TaskFlowForm.setError($email, 'Email address is required.');
+                        firstInvalid = firstInvalid || $email;
+                    } else if (!emailRegex.test(emailVal)) {
+                        TaskFlowForm.setError($email, 'Please enter a valid email address.');
+                        firstInvalid = firstInvalid || $email;
+                    } else if (emailVal.length > 150) {
+                        TaskFlowForm.setError($email, 'Email cannot exceed 150 characters.');
+                        firstInvalid = firstInvalid || $email;
+                    }
+
+                    const $phone = $('#phone');
+                    TaskFlowForm.clearError($phone);
+                    if ($.trim($phone.val()).length > 20) {
+                        TaskFlowForm.setError($phone, 'Phone number cannot exceed 20 characters.');
+                        firstInvalid = firstInvalid || $phone;
+                    }
+
+                    const $designation = $('#designation');
+                    TaskFlowForm.clearError($designation);
+                    if ($.trim($designation.val()).length > 100) {
+                        TaskFlowForm.setError($designation, 'Designation cannot exceed 100 characters.');
+                        firstInvalid = firstInvalid || $designation;
+                    }
+
+                    const role = $('#role').val();
+                    const $reportsTo = $('#reports_to');
+                    TaskFlowForm.clearError($reportsTo);
+                    if ((role === 'team_leader' || role === 'employee') && !$reportsTo.val()) {
+                        TaskFlowForm.setError($reportsTo, 'Please select who this member reports to.');
+                        firstInvalid = firstInvalid || $reportsTo;
+                    }
+
+                    const $password = $('#password');
+                    const pwdVal = $password.val() || '';
+                    TaskFlowForm.clearError($password);
+                    if (pwdVal) {
+                        if (pwdVal.length < 6) {
+                            TaskFlowForm.setError($password, 'Password must be at least 6 characters.');
+                            firstInvalid = firstInvalid || $password;
+                        } else if (
+                            !/[a-z]/.test(pwdVal) ||
+                            !/[A-Z]/.test(pwdVal) ||
+                            !/[0-9]/.test(pwdVal) ||
+                            !/[@#$%^&*!~?<>]/.test(pwdVal)
+                        ) {
+                            TaskFlowForm.setError($password, 'Password needs 1 uppercase, 1 lowercase, 1 number and 1 special character (@#$%^&*!~?<>).');
+                            firstInvalid = firstInvalid || $password;
+                        }
+                    }
+
+                    if (firstInvalid) {
+                        firstInvalid.trigger('focus');
+                        return false;
+                    }
+                    return true;
+                });
             });
         </script>
     </x-slot:scripts>

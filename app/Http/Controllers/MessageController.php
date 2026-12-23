@@ -151,7 +151,7 @@ class MessageController extends Controller
         ];
 
         try {
-            $targetUrl = route('messages.show', $me);
+            $targetUrl = route('messages.show', $me, false);
 
             $record = AppNotification::create([
                 'user_id' => (int) $user->id,

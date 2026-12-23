@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -76,7 +77,7 @@ class UserController extends Controller
     /**
      * Store a newly created PM, TL, or Employee in storage.
      */
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request): JsonResponse|RedirectResponse
     {
         $parentRole = User::parentRoleFor((string) $request->input('role'));
 
@@ -127,9 +128,21 @@ class UserController extends Controller
             $mailNote = 'But the welcome email could not be sent.';
         }
 
+        $message = "{$roleName} '{$user->name}' created successfully! {$mailNote}";
+
+        if ($request->expectsJson()) {
+            session()->flash('success', $message);
+
+            return response()->json([
+                'ok'       => true,
+                'message'  => $message,
+                'redirect' => route('admin.users.index', ['role' => $user->role]),
+            ]);
+        }
+
         return redirect()
             ->route('admin.users.index', ['role' => $user->role])
-            ->with('success', "{$roleName} '{$user->name}' created successfully! {$mailNote}");
+            ->with('success', $message);
     }
 
     /**
@@ -137,13 +150,16 @@ class UserController extends Controller
      */
     public function edit(User $user): View
     {
-       return view('admin.users.edit', array_merge(compact('user'), $this->managerOptions()));
+        // Load the reporting structure for the Account Details card
+        $user->load(['manager.manager', 'reports.reports']);
+
+        return view('admin.users.edit', array_merge(compact('user'), $this->managerOptions()));
     }
 
     /**
      * Update the specified user in storage.
      */
-    public function update(Request $request, User $user): RedirectResponse
+    public function update(Request $request, User $user): JsonResponse|RedirectResponse
     {
         $parentRole = User::parentRoleFor((string) $request->input('role'));
 
@@ -166,9 +182,12 @@ class UserController extends Controller
 
         // Block role change if this user has people reporting to them
         if ($validated['role'] !== $user->role && $user->reports()->exists()) {
-            return back()->withInput()->withErrors([
-                'role' => 'This member has people reporting to them. Reassign them before changing the role.',
-            ]);
+            $roleError = 'This member has people reporting to them. Reassign them before changing the role.';
+            if ($request->expectsJson()) {
+                return response()->json(['errors' => ['role' => [$roleError]]], 422);
+            }
+
+            return back()->withInput()->withErrors(['role' => $roleError]);
         }
 
         $user->name         = $validated['name'];
@@ -185,10 +204,21 @@ class UserController extends Controller
         }
 
         $user->save();
+        $message = "User '{$user->name}' updated successfully.";
+
+        if ($request->expectsJson()) {
+            session()->flash('success', $message);
+
+            return response()->json([
+                'ok'       => true,
+                'message'  => $message,
+                'redirect' => route('admin.users.index', ['role' => $user->role]),
+            ]);
+        }
 
         return redirect()
             ->route('admin.users.index', ['role' => $user->role])
-            ->with('success', "User '{$user->name}' updated successfully.");
+            ->with('success', $message);
     }
 
     /**

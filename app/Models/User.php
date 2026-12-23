@@ -128,10 +128,10 @@ class User extends Authenticatable
     {
         return $this->hasMany(Task::class, 'assigned_to');
     }
-    // Tasks given to this employee by their team leader
+    // Tasks given to this employee (one task can have several employees)
     public function employeeTasks()
     {
-        return $this->hasMany(Task::class, 'employee_id');
+            return $this->belongsToMany(Task::class, 'task_employee', 'user_id', 'task_id');
     }
     // Progress updates written by this user
     public function taskLogs()

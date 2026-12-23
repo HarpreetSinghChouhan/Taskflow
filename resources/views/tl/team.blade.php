@@ -37,7 +37,7 @@
                 <thead>
                     <tr>
                         <th style="width: 28%;">Employee</th>
-                        <th>Pending</th>
+                        <th>Pending Task</th>
                         <th>In Progress</th>
                         <th>In Review</th>
                         <th>Done</th>

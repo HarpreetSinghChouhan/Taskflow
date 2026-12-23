@@ -17,7 +17,9 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 
     {{-- Dashboard Dedicated Stylesheet --}}
-    <link href="{{ asset('assets/css/dashboard.css') }}?v={{ time() }}" rel="stylesheet">
+    <!-- <link href="{{ asset('/public/assets/css/dashboard.css') }}?v={{ time() }}" rel="stylesheet"> -->
+    <link href="{{ asset('/assets/css/dashboard.css') }}?v={{ time() }}" rel="stylesheet">
+
 
     @yield('styles')
 </head>
@@ -315,11 +317,99 @@
                         <span class="badge bg-light text-navy border ms-1" id="liveClock">--:--</span>
                     </div>
 
-                    {{-- Notifications Bell --}}
-                    <button type="button" class="topnav-icon-btn" title="Notifications">
-                        <i class="bi bi-bell"></i>
-                        <span class="topnav-badge-dot"></span>
-                    </button>
+                    {{-- Notifications Bell & Dropdown --}}
+                    @php
+                        $unreadNotifCount = \App\Models\AppNotification::where('user_id', $user->id)->unread()->count();
+                        $latestNotifications = \App\Models\AppNotification::where('user_id', $user->id)
+                            ->latest('id')
+                            ->limit(4)
+                            ->get();
+                    @endphp
+                    <div class="dropdown">
+                        <button type="button"
+                                class="topnav-icon-btn position-relative"
+                                id="notifDropdownBtn"
+                                data-bs-toggle="dropdown"
+                                data-bs-auto-close="outside"
+                                aria-expanded="false"
+                                title="Notifications">
+                            <i class="bi bi-bell"></i>
+                            @if ($unreadNotifCount > 0)
+                                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger"
+                                      style="font-size: 10px; min-width: 18px; padding: 3px 5px;">
+                                    {{ $unreadNotifCount > 99 ? '99+' : $unreadNotifCount }}
+                                </span>
+                            @endif
+                        </button>
+
+                        <div class="dropdown-menu dropdown-menu-end shadow border-0 rounded-4 p-0 mt-2 overflow-hidden"
+                             aria-labelledby="notifDropdownBtn"
+                             style="width: 350px; max-width: calc(100vw - 24px);">
+                            <div class="d-flex align-items-center justify-content-between px-3 py-2 border-bottom bg-light">
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="fw-semibold text-navy fs-13">Notifications</span>
+                                    <span class="badge rounded-pill bg-primary-subtle text-primary fs-11">{{ $unreadNotifCount }} unread</span>
+                                </div>
+                                @if ($unreadNotifCount > 0)
+                                    <form method="POST" action="{{ route('notifications.read-all') }}" class="m-0">
+                                        @csrf
+                                        <button type="submit" class="btn btn-link btn-sm p-0 text-decoration-none fs-12 fw-medium">
+                                            Mark all read
+                                        </button>
+                                    </form>
+                                @endif
+                            </div>
+
+                            <div>
+                                @forelse ($latestNotifications as $n)
+                                    @php
+                                        $isUnread = $n->isUnread();
+                                        $iconClass = match ($n->type) {
+                                            'message'       => 'bi-chat-dots-fill text-primary',
+                                            'task_created'  => 'bi-plus-circle-fill text-info',
+                                            'task_assigned' => 'bi-person-check-fill text-warning',
+                                            default         => $n->icon === 'success'
+                                                ? 'bi-check-circle-fill text-success'
+                                                : ($n->icon === 'warning'
+                                                    ? 'bi-exclamation-circle-fill text-warning'
+                                                    : 'bi-bell-fill text-primary'),
+                                        };
+                                    @endphp
+                                    <a href="{{ route('notifications.open', $n) }}"
+                                       class="d-flex align-items-start gap-2 px-3 py-2 border-bottom text-decoration-none {{ $isUnread ? 'bg-primary-subtle bg-opacity-25' : 'bg-white' }}"
+                                       style="{{ $isUnread ? 'background: #eef2ff;' : '' }}">
+                                        <div class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0 mt-1"
+                                             style="width: 32px; height: 32px; background: #f1f5f9;">
+                                            <i class="bi {{ $iconClass }} fs-14"></i>
+                                        </div>
+                                        <div class="flex-grow-1 overflow-hidden">
+                                            <div class="d-flex align-items-center gap-2">
+                                                <span class="fw-semibold text-navy fs-12 text-truncate">{{ $n->title }}</span>
+                                                @if ($isUnread)
+                                                    <span class="rounded-circle bg-primary flex-shrink-0" style="width: 7px; height: 7px;"></span>
+                                                @endif
+                                            </div>
+                                            @if ($n->message)
+                                                <div class="text-muted fs-12 text-truncate">{{ $n->message }}</div>
+                                            @endif
+                                            <small class="text-muted fs-11">{{ $n->created_at?->diffForHumans() }}</small>
+                                        </div>
+                                    </a>
+                                @empty
+                                    <div class="text-center text-muted py-4 px-3 fs-13">
+                                        <i class="bi bi-bell-slash d-block mb-1 fs-4 opacity-50"></i>
+                                        No notifications yet.
+                                    </div>
+                                @endforelse
+                            </div>
+
+                            <div class="border-top bg-light text-center py-2 px-3">
+                                <a href="{{ route('notifications.index') }}" class="text-decoration-none fw-semibold fs-12 text-primary d-inline-flex align-items-center gap-1">
+                                    Read all messages <i class="bi bi-arrow-right"></i>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
 
                     {{-- User Profile Pill Dropdown --}}
                     <div class="dropdown">
@@ -385,7 +475,8 @@
 
     {{-- Dashboard Dedicated Script --}}
     <script src="{{ asset('assets/js/dashboard.js') }}?v={{ time() }}"></script>
-
+     
+    
     @yield('scripts')
 </body>
 </html>

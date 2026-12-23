@@ -43,10 +43,10 @@ class TaskPolicy
         return $user->isTeamLeader() && $task->assigned_to === $user->id;
     }
     // Employee works only on tasks given to them
-    public function work(User $user, Task $task): bool
-    {
-        return $user->isEmployee() && $task->employee_id === $user->id;
-    }
+    // public function work(User $user, Task $task): bool
+    // {
+    //     return $user->isEmployee() && $task->employee_id === $user->id;
+    // }
     // PM sees tasks of own projects, TL sees tasks given to them
     public function view(User $user, Task $task): bool
     {
@@ -75,11 +75,17 @@ class TaskPolicy
             && $task->review_stage === 'pm';
     }
 
+    
+    // Employee works on tasks they are assigned to
+    public function work(User $user, Task $task): bool
+    {
+        return $user->isEmployee() && $task->isAssignedTo($user);
+    }
     // Employee answers the PM's question
     public function replyReason(User $user, Task $task): bool
     {
         return $user->isEmployee()
-            && $task->employee_id === $user->id
+            && $task->isAssignedTo($user)
             && $task->status === 'in_review'
             && $task->review_stage === 'employee';
     }

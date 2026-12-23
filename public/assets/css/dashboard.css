@@ -641,3 +641,67 @@ body.dashboard-body {
         padding: 16px;
     }
 }
+/* Pagination: text on the left, buttons on the right */
+nav.d-flex.justify-content-between {
+    width: 100%;
+}
+
+nav.d-flex.justify-content-between p.small {
+    margin: 0;
+    font-size: 13px;
+    color: #64748b;
+}
+
+.pagination {
+    --bs-pagination-color: var(--dash-brand);
+    --bs-pagination-hover-color: var(--dash-brand);
+    --bs-pagination-active-bg: var(--dash-brand);
+    --bs-pagination-active-border-color: var(--dash-brand);
+    --bs-pagination-focus-box-shadow: none;
+    margin: 0;
+    gap: 4px;
+}
+
+.pagination .page-link {
+    min-width: 34px;
+    height: 34px;
+    padding: 0 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 500;
+    border-color: var(--dash-border);
+    border-radius: 8px !important;
+    margin-left: 0 !important;
+}
+
+.pagination .page-item.disabled .page-link {
+    background: #f8fafc;
+    color: #94a3b8;
+}
+
+/* =========================================
+   DESKTOP SIDEBAR TOGGLE
+========================================= */
+
+@media (min-width: 992px) {
+
+    /* Hide Sidebar */
+    body.sidebar-collapsed .dash-sidebar {
+        transform: translateX(-100%);
+    }
+
+    /* Expand Main Content */
+    body.sidebar-collapsed .dash-main-area {
+        margin-left: 0;
+        width: 100%;
+    }
+
+    /* Smooth Animation */
+    .dash-sidebar,
+    .dash-main-area {
+        transition: transform 0.3s ease, margin-left 0.3s ease, width 0.3s ease;
+    }
+
+}
